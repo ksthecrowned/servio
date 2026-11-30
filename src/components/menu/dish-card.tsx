@@ -5,64 +5,133 @@ import { useState } from "react";
 
 import type { MenuItemForCart } from "@/lib/cart-types";
 import { formatCurrency } from "@/lib/currency";
+import { GUEST_CARD } from "@/lib/guest-styles";
+import { cn } from "@/lib/utils";
 
-/** Menu card (§4): large photo, quick "+" to add, tap anywhere else for details. */
+/** Editorial dish card — large photo, copper price, quick add. */
 export function DishCard({
   dish,
   onOpen,
   onQuickAdd,
+  index = 0,
 }: {
   dish: MenuItemForCart;
   onOpen: () => void;
   onQuickAdd: () => void;
+  index?: number;
 }) {
   const [pressed, setPressed] = useState(0);
+  const delay = Math.min(index, 4);
 
   return (
-    <article className={`dish-card ${dish.is_available ? "" : "unavailable"}`}>
-      <button type="button" className="dish-card-open" onClick={onOpen} aria-label={`Voir ${dish.name}`}>
-        <span className="dish-card-media">
-          {dish.image_url ? <img src={dish.image_url} alt="" loading="lazy" /> : <span className="dish-card-placeholder" />}
+    <article
+      className={cn(
+        GUEST_CARD,
+        "reveal",
+        delay > 0 && `reveal-delay-${delay}`,
+        !dish.is_available && "opacity-80",
+      )}
+    >
+      <button
+        type="button"
+        className="block w-full border-0 bg-transparent p-0 text-left text-inherit"
+        onClick={onOpen}
+        aria-label={`Voir ${dish.name}`}
+      >
+        <span className="relative block h-[180px] overflow-hidden bg-muted min-[520px]:h-[160px] sm:h-[180px]">
+          {dish.image_url ? (
+            <img
+              src={dish.image_url}
+              alt=""
+              loading="lazy"
+              className={cn(
+                "size-full object-cover transition-transform duration-500 ease-out group-active:scale-[1.03]",
+                !dish.is_available && "grayscale",
+              )}
+            />
+          ) : (
+            <span
+              className={cn(
+                "block size-full bg-[linear-gradient(145deg,var(--muted),color-mix(in_oklab,var(--primary)_18%,var(--muted)))]",
+                !dish.is_available && "grayscale",
+              )}
+            />
+          )}
+          <span className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent" />
           {!dish.is_available ? (
-            <span className="dish-badge muted">Indisponible</span>
+            <span className="absolute top-3 left-3 rounded-full bg-foreground/80 px-2.5 py-1 text-[10px] font-bold tracking-wide text-background uppercase backdrop-blur-sm">
+              Indisponible
+            </span>
           ) : dish.is_bestseller ? (
-            <span className="dish-badge">
-              <Star size={11} fill="currentColor" aria-hidden /> Populaire
+            <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/90 px-2.5 py-1 text-[10px] font-bold tracking-wide text-foreground uppercase shadow-sm backdrop-blur-sm">
+              <Star size={11} fill="currentColor" className="text-[var(--copper)]" aria-hidden /> Populaire
             </span>
           ) : null}
         </span>
-        <span className="dish-card-body">
-          <strong>{dish.name}</strong>
-          {dish.description ? <em>{dish.description}</em> : null}
-          <b>{formatCurrency(dish.base_price)}</b>
+        <span className="grid gap-1.5 px-4 pt-4 pb-4 pr-[4.25rem]">
+          <strong className="font-[family-name:var(--font-display)] text-[17px] font-semibold leading-snug tracking-[-0.015em]">
+            {dish.name}
+          </strong>
+          {dish.description ? (
+            <em className="line-clamp-2 text-[13px] leading-snug not-italic text-muted-foreground">{dish.description}</em>
+          ) : null}
+          <b
+            className={cn(
+              "mt-0.5 text-[15px] font-bold tracking-tight text-[var(--copper)]",
+              !dish.is_available && "text-muted-foreground",
+            )}
+          >
+            {formatCurrency(dish.base_price)}
+          </b>
         </span>
       </button>
       {dish.is_available ? (
         <button
           key={pressed}
           type="button"
-          className={`dish-card-add ${pressed ? "pressed" : ""}`}
+          className={cn(
+            "absolute top-[162px] right-3 grid size-10 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_10px_24px_-8px_color-mix(in_oklab,var(--primary)_80%,transparent)] ring-[3px] ring-card transition-transform min-[520px]:top-[142px] min-[520px]:right-3 min-[520px]:size-9 sm:top-[162px] sm:size-10",
+            pressed ? "animate-[add-press_150ms_ease]" : "hover:scale-105",
+          )}
           onClick={() => {
             setPressed((count) => count + 1);
             onQuickAdd();
           }}
           aria-label={`Ajouter ${dish.name} au panier`}
         >
-          <Plus size={20} />
+          <Plus size={20} strokeWidth={2.25} />
         </button>
       ) : null}
     </article>
   );
 }
 
-/** "Sélection du moment" card: full-bleed photo with name and price on it. */
+/** Immersive featured card for the horizontal “Sélection du moment”. */
 export function FeaturedCard({ dish, onOpen }: { dish: MenuItemForCart; onOpen: () => void }) {
   return (
-    <button type="button" className="featured-card" onClick={onOpen}>
-      {dish.image_url ? <img src={dish.image_url} alt="" loading="lazy" /> : <span className="dish-card-placeholder" />}
-      <span className="featured-card-caption">
-        <strong>{dish.name}</strong>
-        <em>{formatCurrency(dish.base_price)}</em>
+    <button
+      type="button"
+      className="group relative h-[220px] snap-start overflow-hidden rounded-[1.35rem] border-0 bg-muted p-0 text-left text-white shadow-[0_16px_40px_-20px_rgba(0,0,0,0.55)] transition-transform duration-300 active:scale-[0.985]"
+      onClick={onOpen}
+    >
+      {dish.image_url ? (
+        <img
+          src={dish.image_url}
+          alt=""
+          loading="lazy"
+          className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+        />
+      ) : (
+        <span className="block size-full bg-[linear-gradient(145deg,var(--primary),color-mix(in_oklab,var(--copper)_40%,var(--primary)))]" />
+      )}
+      <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_35%,rgba(8,10,18,0.85)_100%)]" />
+      <span className="absolute inset-x-4 bottom-4 z-[1] flex items-end justify-between gap-3">
+        <strong className="font-[family-name:var(--font-display)] text-[18px] font-semibold leading-snug tracking-[-0.015em]">
+          {dish.name}
+        </strong>
+        <em className="shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-[13px] font-bold not-italic backdrop-blur-md">
+          {formatCurrency(dish.base_price)}
+        </em>
       </span>
     </button>
   );

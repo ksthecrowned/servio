@@ -1,39 +1,54 @@
 import { cn } from "@/lib/utils";
 
+/** Three guest-facing steps (§8): pending+accepted → preparing → ready/served. */
 const STEPS = [
-  { status: "pending", label: "Reçue" },
-  { status: "accepted", label: "Acceptée" },
-  { status: "preparing", label: "En préparation" },
-  { status: "ready", label: "Prête" },
-  { status: "served", label: "Servie" },
-];
+  { id: "waiting", label: "En attente", statuses: ["pending", "accepted"] },
+  { id: "preparing", label: "En prépa.", statuses: ["preparing"] },
+  { id: "ready", label: "Prête", statuses: ["ready", "served", "completed"] },
+] as const;
+
+function stepIndex(status: string) {
+  const index = STEPS.findIndex((step) => (step.statuses as readonly string[]).includes(status));
+  return index;
+}
 
 export function OrderStatusStepper({ status }: { status: string }) {
   if (status === "cancelled") {
     return <p className="text-sm font-medium text-destructive">Cette commande a été annulée.</p>;
   }
 
-  const currentIndex = STEPS.findIndex((s) => s.status === status);
-  const effectiveIndex = status === "completed" ? STEPS.length - 1 : currentIndex;
+  const current = stepIndex(status);
+  const effective = current < 0 ? 0 : current;
 
   return (
-    <ol className="flex flex-col gap-2">
+    <ol className="flex items-start justify-between gap-1 px-1">
       {STEPS.map((step, i) => {
-        const done = i < effectiveIndex;
-        const active = i === effectiveIndex;
+        const done = i < effective;
+        const active = i === effective;
         return (
-          <li key={step.status} className="flex items-center gap-3">
+          <li key={step.id} className="relative flex flex-1 flex-col items-center gap-1.5 text-center">
+            {i < STEPS.length - 1 ? (
+              <span
+                className={cn(
+                  "absolute top-2 left-[calc(50%+10px)] right-[calc(-50%+10px)] h-0.5",
+                  done || active ? "bg-primary" : "bg-border",
+                )}
+                aria-hidden
+              />
+            ) : null}
             <span
               className={cn(
-                "flex size-5 shrink-0 items-center justify-center rounded-full border text-xs",
-                done && "border-brand bg-brand text-brand-foreground",
-                active && !done && "border-brand text-brand",
-                !done && !active && "border-muted-foreground/40 text-muted-foreground",
+                "relative z-[1] grid size-4 place-items-center rounded-full border-2 transition-transform",
+                done && "border-primary bg-primary",
+                active && "scale-110 border-primary bg-primary shadow-[0_0_0_4px_color-mix(in_oklab,var(--primary)_22%,transparent)]",
+                !done && !active && "border-border bg-background",
               )}
             >
-              {done ? "✓" : active ? "●" : "○"}
+              {(done || active) && <span className="size-1.5 rounded-full bg-primary-foreground" />}
             </span>
-            <span className={cn("text-sm", active && "font-medium")}>{step.label}</span>
+            <span className={cn("text-[11px] font-semibold", active ? "text-foreground" : "text-muted-foreground")}>
+              {step.label}
+            </span>
           </li>
         );
       })}

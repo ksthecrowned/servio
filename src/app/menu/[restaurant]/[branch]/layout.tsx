@@ -1,4 +1,4 @@
-import { IBM_Plex_Mono, Lora, Playfair_Display, Plus_Jakarta_Sans, Syne } from "next/font/google";
+import { Fraunces, Geist, IBM_Plex_Mono, Lora, Playfair_Display } from "next/font/google";
 
 import { CartProvider } from "@/components/menu/cart-provider";
 import { guestTheme } from "@/lib/guest-theme";
@@ -6,13 +6,15 @@ import { createClient } from "@/lib/supabase/server";
 
 import "../../guest.css";
 
-const guestSans = Plus_Jakarta_Sans({
+// Ink & Porcelain: Geist for UI chrome, Fraunces for food display titles.
+const guestSans = Geist({
   subsets: ["latin"],
   variable: "--font-guest-sans",
 });
 
-const guestDisplay = Syne({
+const guestDisplay = Fraunces({
   subsets: ["latin"],
+  weight: ["500", "600", "700"],
   variable: "--font-guest-display",
 });
 

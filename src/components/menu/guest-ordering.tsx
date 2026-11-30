@@ -177,22 +177,8 @@ export function useQuickAdd() {
     });
 }
 
-/** Floating "view cart" button at the bottom of the menu. */
-export function GuestCartBar({ onOpen }: { onOpen: () => void }) {
-  const { itemCount, subtotal } = useCart();
-  if (itemCount === 0) return null;
-
-  return (
-    <>
-      <div className="cart-bar-spacer" aria-hidden />
-      <button type="button" className="cart-bar" onClick={onOpen}>
-        <span className="cart-count">{itemCount}</span>
-        <span>Voir le panier</span>
-        <strong>{formatCurrency(subtotal)}</strong>
-      </button>
-    </>
-  );
-}
+/** @deprecated Prefer CartBar from cart-bar.tsx — kept for order-tracking pages. */
+export { CartBar as GuestCartBar } from "@/components/menu/cart-bar";
 
 export function CartScreen({
   restaurantSlug,
