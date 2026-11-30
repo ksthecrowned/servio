@@ -293,11 +293,10 @@ function MenuScreen({
 
       <div
         id="menu-start"
-        className="sticky top-[70px] z-20 flex gap-2 overflow-x-auto border-b border-foreground/[0.05] bg-background/75 px-4 py-3.5 backdrop-blur-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="sticky top-14 z-20 flex gap-2 overflow-x-auto border-b border-foreground/[0.05] bg-background/75 px-4 py-3.5 backdrop-blur-xl sm:top-[70px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         ref={pills}
         role="tablist"
         aria-label="Catégories"
-        style={{ scrollMarginTop: 70 }}
       >
         <button
           type="button"
@@ -325,7 +324,7 @@ function MenuScreen({
       </div>
 
       {needle ? (
-        <section className="scroll-mt-[130px] px-4 pt-7 pb-2">
+        <section className="scroll-mt-28 px-4 pt-7 pb-2 sm:scroll-mt-[130px]">
           <SectionHeading title={`Recherche « ${query.trim()} »`} meta={plural(results.length, "résultat")} />
           {results.length ? (
             <div className="grid grid-cols-1 gap-4 min-[520px]:grid-cols-2 min-[520px]:gap-5">
@@ -346,7 +345,7 @@ function MenuScreen({
       ) : (
         <>
           {featured.length > 0 ? (
-            <section className="scroll-mt-[130px] px-4 pt-7 pb-2">
+            <section className="scroll-mt-28 px-4 pt-7 pb-2 sm:scroll-mt-[130px]">
               <SectionHeading
                 title={
                   <>
@@ -363,7 +362,7 @@ function MenuScreen({
           ) : null}
 
           {sections.map((section) => (
-            <section key={section.id} id={`cat-${section.id}`} className="scroll-mt-[130px] px-4 pt-8 pb-2">
+            <section key={section.id} id={`cat-${section.id}`} className="scroll-mt-28 px-4 pt-8 pb-2 sm:scroll-mt-[130px]">
               <SectionHeading title={section.name} meta={plural(section.dishes.length, "plat")} />
               <div className="grid grid-cols-1 gap-4 min-[520px]:grid-cols-2 min-[520px]:gap-5">
                 {section.dishes.map((item, index) => (

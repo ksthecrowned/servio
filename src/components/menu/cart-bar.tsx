@@ -16,7 +16,7 @@ export function CartBar({ onOpen }: { onOpen: () => void }) {
   const [host, setHost] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
-    setHost(document.querySelector(".guest-app"));
+    setHost(document.querySelector<HTMLElement>(".guest-app"));
   }, []);
 
   if (itemCount === 0) return null;
