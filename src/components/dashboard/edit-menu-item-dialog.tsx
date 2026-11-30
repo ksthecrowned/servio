@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { Pencil } from "lucide-react";
 
 import { updateMenuItem, type MenuActionState } from "@/app/actions/menu";
+import { AllergenChecklist } from "@/components/dashboard/allergen-checklist";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,12 +25,14 @@ type MenuItem = {
   id: string;
   name: string;
   description: string | null;
+  ingredients: string | null;
   base_price: number;
   is_veg: boolean;
   is_bestseller: boolean;
   is_available: boolean;
   image_url: string | null;
   category_id: string;
+  allergen_ids: number[];
 };
 
 export function EditMenuItemDialog({
@@ -144,10 +147,27 @@ export function EditMenuItemDialog({
               name="description"
               defaultValue={values?.description ?? item.description ?? ""}
               rows={3}
-              placeholder="Décrivez brièvement le plat, ses ingrédients ou sa particularité."
+              placeholder="Décrivez brièvement le plat ou sa particularité."
               className="border-input bg-background placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 rounded-md border px-3 py-2 text-sm outline-none focus-visible:ring-[3px]"
             />
           </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`edit-ingredients-${item.id}`}>Ingrédients</Label>
+            <textarea
+              id={`edit-ingredients-${item.id}`}
+              name="ingredients"
+              defaultValue={values?.ingredients ?? item.ingredients ?? ""}
+              rows={2}
+              placeholder="Poulet, oignons, tomates, piment, huile de palme"
+              className="border-input bg-background placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 rounded-md border px-3 py-2 text-sm outline-none focus-visible:ring-[3px]"
+            />
+          </div>
+
+          <AllergenChecklist
+            idPrefix={`edit-allergen-${item.id}`}
+            selectedIds={item.allergen_ids}
+          />
 
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="flex items-center gap-2 text-sm">

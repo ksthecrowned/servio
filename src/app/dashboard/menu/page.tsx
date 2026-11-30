@@ -14,12 +14,25 @@ export default async function MenuPage() {
   const { data: categories } = await supabase
     .from("menu_categories")
     .select(
-      "id, name, menu_items!menu_items_category_id_fkey(id, category_id, name, description, base_price, is_veg, is_bestseller, is_available, image_url)",
+      `id, name,
+       menu_items!menu_items_category_id_fkey(
+         id, category_id, name, description, ingredients, base_price,
+         is_veg, is_bestseller, is_available, image_url,
+         menu_item_allergens(allergen_id)
+       )`,
     )
     .eq("restaurant_id", restaurant.restaurantId)
     .order("sort_order");
 
   const categoryOptions = (categories ?? []).map(({ id, name }) => ({ id, name }));
+
+  const categoriesWithAllergens = (categories ?? []).map((category) => ({
+    ...category,
+    menu_items: category.menu_items.map((item) => ({
+      ...item,
+      allergen_ids: item.menu_item_allergens.map((row) => row.allergen_id),
+    })),
+  }));
 
   return (
     <div className="flex flex-col gap-6">
@@ -55,7 +68,7 @@ export default async function MenuPage() {
       </div>
 
       <div className="flex flex-col gap-4">
-        {(categories ?? []).map((category) => (
+        {categoriesWithAllergens.map((category) => (
           <Card key={category.id}>
             <CardHeader className="border-b">
               <CardTitle className="text-base">{category.name}</CardTitle>
@@ -93,6 +106,9 @@ export default async function MenuPage() {
                         <span className="font-medium">{item.name}</span>
                         {item.is_bestseller && <Badge>Best-seller</Badge>}
                         {!item.is_available && <Badge variant="outline">Indisponible</Badge>}
+                        {item.allergen_ids.length > 0 ? (
+                          <Badge variant="outline">{item.allergen_ids.length} allergène{item.allergen_ids.length > 1 ? "s" : ""}</Badge>
+                        ) : null}
                       </div>
 
                       <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
@@ -124,7 +140,7 @@ export default async function MenuPage() {
           </Card>
         ))}
 
-        {(!categories || categories.length === 0) && (
+        {categoriesWithAllergens.length === 0 && (
           <p className="text-sm text-muted-foreground">Aucune catégorie pour le moment.</p>
         )}
       </div>

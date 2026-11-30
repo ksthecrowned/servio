@@ -9,8 +9,9 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "bun test",
-    "db:verify": "scripts/db-verify.sh",
-    "db:types": "scripts/db-types.sh"
+    "db:verify": "bash scripts/db-verify.sh",
+    "db:types": "bash scripts/db-types.sh",
+    "db:migrate": "bash scripts/db-migrate.sh"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.23",

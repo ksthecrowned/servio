@@ -81,8 +81,18 @@ applied in filename order:
 | `20261002000006_order_cancellation` | `cancel_order`: reason, coupon use given back, bill re-totalled |
 | `20261002000007_guest_rate_limit` | Per-table and per-device limits on guest orders and waiter calls |
 
-Apply them with the Supabase CLI (`supabase db push`) or by running each file
-against your project's Postgres connection in order.
+Apply pending migrations to a live project:
+
+```bash
+# Add DATABASE_URL to .env.local (Supabase → Project Settings → Database → URI)
+bun run db:migrate
+
+# First time on a DB that already has the schema, record history without re-running:
+bun run db:migrate --baseline
+# then later `bun run db:migrate` only applies new files.
+```
+
+You can still use the Supabase CLI (`supabase db push`) instead.
 
 #### Verifying migrations and regenerating types
 

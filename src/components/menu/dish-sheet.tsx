@@ -112,6 +112,28 @@ function DishSheetBody({
             ) : null}
           </div>
 
+          {dish.allergens.length > 0 || dish.ingredients ? (
+            <section>
+              <h3 className="mb-2 text-sm font-bold">Composition</h3>
+              {dish.allergens.length > 0 ? (
+                <ul className="mb-2 flex flex-wrap gap-1.5" aria-label="Allergènes">
+                  {dish.allergens.map((allergen) => (
+                    <li
+                      key={allergen.id}
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-900 dark:text-amber-200"
+                    >
+                      <span aria-hidden>{allergen.icon ?? "⚠️"}</span>
+                      {allergen.name}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {dish.ingredients ? (
+                <p className="m-0 text-[13px] leading-relaxed text-muted-foreground">{dish.ingredients}</p>
+              ) : null}
+            </section>
+          ) : null}
+
           {dish.is_available && dish.menu_variants.length > 0 ? (
             <section>
               <h3 className="mb-2 text-sm font-bold">Taille</h3>

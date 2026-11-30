@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Star } from "lucide-react";
+import { AlertTriangle, Plus, Star } from "lucide-react";
 import { useState } from "react";
 
 import type { MenuItemForCart } from "@/lib/cart-types";
@@ -65,8 +65,18 @@ export function DishCard({
             Indisponible
           </span>
         ) : dish.is_bestseller ? (
-          <span className="pointer-events-none absolute top-3 left-3 z-1 inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/90 px-2.5 py-1 text-[10px] font-bold tracking-wide text-foreground uppercase shadow-sm backdrop-blur-sm">
-            <Star size={11} fill="currentColor" className="text-copper" aria-hidden /> Populaire
+          <span className="dish-badge pointer-events-none z-1 border border-border/70 bg-[color-mix(in_oklab,var(--card)_92%,transparent)] text-[10px] tracking-wide uppercase backdrop-blur-sm">
+            <Star size={11} fill="currentColor" aria-hidden /> Populaire
+          </span>
+        ) : null}
+
+        {dish.allergens.length > 0 ? (
+          <span
+            className="pointer-events-none absolute top-3 right-3 z-1 grid size-7 place-items-center rounded-full border border-border/70 bg-[color-mix(in_oklab,var(--card)_92%,transparent)] text-amber-700 shadow-sm backdrop-blur-sm dark:text-amber-300"
+            title="Contient des allergènes"
+            aria-label="Contient des allergènes"
+          >
+            <AlertTriangle size={13} strokeWidth={2.25} aria-hidden />
           </span>
         ) : null}
 

@@ -31,18 +31,32 @@ export async function getMenuData(restaurantSlug: string, branchSlug: string) {
     .select(
       `id, name, sort_order,
        menu_items!menu_items_category_id_fkey(
-         id, name, description, image_url, base_price, is_veg, is_bestseller, is_available,
+         id, name, description, ingredients, image_url, base_price, is_veg, is_bestseller, is_available,
          menu_variants(id, name, price, is_default, sort_order),
-         menu_addons(id, name, price, sort_order)
+         menu_addons(id, name, price, sort_order),
+         menu_item_allergens(allergen_id, allergens(id, name, icon))
        )`,
     )
     .eq("restaurant_id", restaurant.id)
     .order("sort_order");
 
+  const normalized = (categories ?? []).map((category) => ({
+    ...category,
+    menu_items: category.menu_items.map((item) => {
+      const { menu_item_allergens, ...rest } = item;
+      return {
+        ...rest,
+        allergens: menu_item_allergens
+          .map((row) => row.allergens)
+          .filter((allergen): allergen is { id: number; name: string; icon: string | null } => Boolean(allergen)),
+      };
+    }),
+  }));
+
   return {
     restaurant,
     branch,
-    categories: categories ?? [],
+    categories: normalized,
   };
 }
 

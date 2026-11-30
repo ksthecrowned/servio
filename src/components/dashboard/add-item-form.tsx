@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 
 import { addMenuItem } from "@/app/actions/menu";
-import { formatCurrency } from "@/lib/currency";
+import { AllergenChecklist } from "@/components/dashboard/allergen-checklist";
 import { Button } from "@/components/ui/button";
 import { ImageUpload } from "@/components/ui/image-upload";
 import { Input } from "@/components/ui/input";
@@ -95,10 +95,24 @@ export function AddItemForm({
           name="description"
           rows={3}
           defaultValue={state.values?.description}
-          placeholder="Ingrédients, accompagnement ou particularité du plat."
+          placeholder="Accompagnement ou particularité du plat."
           className="border-input bg-transparent placeholder:text-muted-foreground rounded-md border px-3 py-2 text-sm outline-none"
         />
       </div>
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="itemIngredients">Ingrédients</Label>
+        <textarea
+          id="itemIngredients"
+          name="ingredients"
+          rows={2}
+          defaultValue={state.values?.ingredients}
+          placeholder="Poulet, oignons, tomates, piment, huile de palme"
+          className="border-input bg-transparent placeholder:text-muted-foreground rounded-md border px-3 py-2 text-sm outline-none"
+        />
+      </div>
+
+      <AllergenChecklist key={state.savedAt ?? "new"} idPrefix="add-allergen" />
 
       <div className="flex flex-wrap gap-4 text-sm">
         <label className="flex items-center gap-2">

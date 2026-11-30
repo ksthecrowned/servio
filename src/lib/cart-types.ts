@@ -23,11 +23,13 @@ export type MenuItemForCart = {
   id: string;
   name: string;
   description: string | null;
+  ingredients: string | null;
   image_url: string | null;
   base_price: number;
   is_veg: boolean;
   is_bestseller: boolean;
   is_available: boolean;
+  allergens: { id: number; name: string; icon: string | null }[];
   menu_variants: { id: string; name: string; price: number; is_default: boolean }[];
   menu_addons: { id: string; name: string; price: number }[];
 };

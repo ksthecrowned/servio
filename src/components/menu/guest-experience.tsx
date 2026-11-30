@@ -169,7 +169,10 @@ export function GuestExperience({
         }}
       />
 
-      <CartBar onOpen={() => setCartOpen(true)} />
+      <CartBar
+        onOpen={() => setCartOpen(true)}
+        obscured={dishOpen || cartOpen || serviceOpen}
+      />
 
       <DishSheet
         dish={dish}

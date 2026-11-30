@@ -486,6 +486,54 @@ export type Database = {
           },
         ];
       };
+      allergens: {
+        Row: {
+          id: number;
+          name: string;
+          icon: string | null;
+        };
+        Insert: {
+          id: number;
+          name: string;
+          icon?: string | null;
+        };
+        Update: {
+          id?: number;
+          name?: string;
+          icon?: string | null;
+        };
+        Relationships: [];
+      };
+      menu_item_allergens: {
+        Row: {
+          menu_item_id: string;
+          allergen_id: number;
+        };
+        Insert: {
+          menu_item_id: string;
+          allergen_id: number;
+        };
+        Update: {
+          menu_item_id?: string;
+          allergen_id?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "menu_item_allergens_allergen_id_fkey";
+            columns: ["allergen_id"];
+            isOneToOne: false;
+            referencedRelation: "allergens";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "menu_item_allergens_menu_item_id_fkey";
+            columns: ["menu_item_id"];
+            isOneToOne: false;
+            referencedRelation: "menu_items";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       menu_items: {
         Row: {
           base_price: number;
@@ -494,6 +542,7 @@ export type Database = {
           description: string | null;
           id: string;
           image_url: string | null;
+          ingredients: string | null;
           is_available: boolean;
           is_bestseller: boolean;
           is_recommended: boolean;
@@ -510,6 +559,7 @@ export type Database = {
           description?: string | null;
           id?: string;
           image_url?: string | null;
+          ingredients?: string | null;
           is_available?: boolean;
           is_bestseller?: boolean;
           is_recommended?: boolean;
@@ -526,6 +576,7 @@ export type Database = {
           description?: string | null;
           id?: string;
           image_url?: string | null;
+          ingredients?: string | null;
           is_available?: boolean;
           is_bestseller?: boolean;
           is_recommended?: boolean;
