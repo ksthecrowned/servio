@@ -125,7 +125,7 @@ export function GuestExperience({
     <>
       {toast ? (
         <div
-          className="fixed top-3 left-1/2 z-[60] flex w-[min(calc(100%-24px),480px)] -translate-x-1/2 animate-[guest-fade-up_0.35s_cubic-bezier(0.22,1,0.36,1)_both] items-center gap-2.5 rounded-2xl border border-foreground/[0.08] bg-card/95 px-4 py-3.5 text-sm font-semibold shadow-[0_4px_16px_-8px_rgba(0,0,0,0.2)] backdrop-blur-xl"
+          className="fixed top-3 left-1/2 z-60 flex w-[min(calc(100%-24px),480px)] -translate-x-1/2 animate-[guest-fade-up_0.35s_cubic-bezier(0.22,1,0.36,1)_both] items-center gap-2.5 rounded-2xl border border-foreground/8 bg-card/95 px-4 py-3.5 text-sm font-semibold shadow-[0_4px_16px_-8px_rgba(0,0,0,0.2)] backdrop-blur-xl"
           role="status"
         >
           <CheckCircle2 size={19} className="shrink-0 text-primary" />

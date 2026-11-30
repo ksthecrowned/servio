@@ -93,7 +93,7 @@ function DishSheetBody({
             <p className="mb-1 text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
               {dish.categoryName}
             </p>
-            <h2 className="m-0 font-[family-name:var(--font-display)] text-[28px] font-bold leading-tight">
+            <h2 className="m-0 font-display text-[28px] font-bold leading-tight">
               {dish.name}
             </h2>
             <div className="mt-2 flex items-center justify-between gap-3">
@@ -224,7 +224,7 @@ function DishSheetBody({
               <Plus size={16} />
             </button>
           </div>
-          <button type="button" className={cn(GUEST_CTA, "min-h-[52px] flex-1 rounded-[10px]")} onClick={add}>
+          <button type="button" className={cn(GUEST_CTA, "min-h-13 flex-1 rounded-[10px]")} onClick={add}>
             <ShoppingBag size={18} /> Ajouter · {formatCurrency(total)}
           </button>
         </div>

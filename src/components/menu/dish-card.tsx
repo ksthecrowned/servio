@@ -32,7 +32,7 @@ export function DishCard({
         !dish.is_available && "opacity-80",
       )}
     >
-      <div className="relative aspect-[4/3] bg-muted">
+      <div className="relative aspect-4/3 bg-muted">
         <button
           type="button"
           className="absolute inset-0 overflow-hidden rounded-t-[1.35rem] border-0 bg-transparent p-0"
@@ -57,16 +57,16 @@ export function DishCard({
               )}
             />
           )}
-          <span className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent" />
+          <span className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-black/25 to-transparent" />
         </button>
 
         {!dish.is_available ? (
-          <span className="pointer-events-none absolute top-3 left-3 z-[1] rounded-full bg-foreground/80 px-2.5 py-1 text-[10px] font-bold tracking-wide text-background uppercase backdrop-blur-sm">
+          <span className="pointer-events-none absolute top-3 left-3 z-1 rounded-full bg-foreground/80 px-2.5 py-1 text-[10px] font-bold tracking-wide text-background uppercase backdrop-blur-sm">
             Indisponible
           </span>
         ) : dish.is_bestseller ? (
-          <span className="pointer-events-none absolute top-3 left-3 z-[1] inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/90 px-2.5 py-1 text-[10px] font-bold tracking-wide text-foreground uppercase shadow-sm backdrop-blur-sm">
-            <Star size={11} fill="currentColor" className="text-[var(--copper)]" aria-hidden /> Populaire
+          <span className="pointer-events-none absolute top-3 left-3 z-1 inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/90 px-2.5 py-1 text-[10px] font-bold tracking-wide text-foreground uppercase shadow-sm backdrop-blur-sm">
+            <Star size={11} fill="currentColor" className="text-copper" aria-hidden /> Populaire
           </span>
         ) : null}
 
@@ -75,7 +75,7 @@ export function DishCard({
             key={pressed}
             type="button"
             className={cn(
-              "absolute right-3 bottom-0 z-[2] grid size-10 translate-y-1/2 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_2px_8px_-2px_color-mix(in_oklab,var(--primary)_40%,transparent)] ring-[3px] ring-card transition-transform min-[520px]:size-9 sm:size-10",
+              "absolute right-3 bottom-0 z-2 grid size-10 translate-y-1/2 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_2px_8px_-2px_color-mix(in_oklab,var(--primary)_40%,transparent)] ring-[3px] ring-card transition-transform min-[520px]:size-9 sm:size-10",
               pressed ? "animate-[add-press_150ms_ease]" : "hover:scale-105",
             )}
             onClick={() => {
@@ -94,7 +94,7 @@ export function DishCard({
         className="grid flex-1 gap-1.5 border-0 bg-transparent px-3.5 pt-5 pb-3.5 text-left text-inherit min-[520px]:px-3 min-[520px]:pt-4 sm:px-4"
         onClick={onOpen}
       >
-        <strong className="font-[family-name:var(--font-display)] text-[16px] font-semibold leading-snug tracking-[-0.015em] min-[520px]:text-[15px] sm:text-[17px]">
+        <strong className="font-display text-[16px] font-semibold leading-snug tracking-[-0.015em] min-[520px]:text-[15px] sm:text-[17px]">
           {dish.name}
         </strong>
         {dish.description ? (
@@ -102,7 +102,7 @@ export function DishCard({
         ) : null}
         <b
           className={cn(
-            "mt-auto pt-1 text-[14px] font-bold tracking-tight text-[var(--copper)] min-[520px]:text-[13px] sm:text-[15px]",
+            "mt-auto pt-1 text-[14px] font-bold tracking-tight text-copper min-[520px]:text-[13px] sm:text-[15px]",
             !dish.is_available && "text-muted-foreground",
           )}
         >
@@ -118,7 +118,7 @@ export function FeaturedCard({ dish, onOpen }: { dish: MenuItemForCart; onOpen: 
   return (
     <button
       type="button"
-      className="group relative h-[220px] snap-start overflow-hidden rounded-[1.35rem] border-0 bg-muted p-0 text-left text-white shadow-[0_4px_16px_-8px_rgba(0,0,0,0.35)] transition-transform duration-300 active:scale-[0.985]"
+      className="group relative h-55 snap-start overflow-hidden rounded-[1.35rem] border-0 bg-muted p-0 text-left text-white shadow-[0_4px_16px_-8px_rgba(0,0,0,0.35)] transition-transform duration-300 active:scale-[0.985]"
       onClick={onOpen}
     >
       {dish.image_url ? (
@@ -132,8 +132,8 @@ export function FeaturedCard({ dish, onOpen }: { dish: MenuItemForCart; onOpen: 
         <span className="block size-full bg-[linear-gradient(145deg,var(--primary),color-mix(in_oklab,var(--copper)_40%,var(--primary)))]" />
       )}
       <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_35%,rgba(8,10,18,0.85)_100%)]" />
-      <span className="absolute inset-x-4 bottom-4 z-[1] flex items-end justify-between gap-3">
-        <strong className="font-[family-name:var(--font-display)] text-[18px] font-semibold leading-snug tracking-[-0.015em]">
+      <span className="absolute inset-x-4 bottom-4 z-1 flex items-end justify-between gap-3">
+        <strong className="font-display text-[18px] font-semibold leading-snug tracking-[-0.015em]">
           {dish.name}
         </strong>
         <em className="shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-[13px] font-bold not-italic backdrop-blur-md">
