@@ -21,9 +21,9 @@ export function MenuSkeleton() {
             key={index}
             className="overflow-hidden rounded-[1.35rem] border border-foreground/[0.05] bg-card"
           >
-            <span className="block h-[180px] bg-muted min-[520px]:h-[160px] sm:h-[180px]" />
-            <span className="m-4 block h-3.5 w-[58%] rounded-full bg-muted" />
-            <span className="mx-4 mb-4 block h-2.5 w-[40%] rounded-full bg-muted" />
+            <span className="block aspect-[4/3] bg-muted" />
+            <span className="m-3.5 mt-5 block h-3.5 w-[58%] rounded-full bg-muted" />
+            <span className="mx-3.5 mb-3.5 block h-2.5 w-[40%] rounded-full bg-muted" />
           </div>
         ))}
       </div>

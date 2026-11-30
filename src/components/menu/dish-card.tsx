@@ -8,7 +8,7 @@ import { formatCurrency } from "@/lib/currency";
 import { GUEST_CARD } from "@/lib/guest-styles";
 import { cn } from "@/lib/utils";
 
-/** Editorial dish card — large photo, copper price, quick add. */
+/** Editorial dish card — 1 col mobile, 2 cols from ~520px. */
 export function DishCard({
   dish,
   onOpen,
@@ -27,18 +27,18 @@ export function DishCard({
     <article
       className={cn(
         GUEST_CARD,
-        "reveal",
+        "flex h-full flex-col overflow-visible reveal",
         delay > 0 && `reveal-delay-${delay}`,
         !dish.is_available && "opacity-80",
       )}
     >
-      <button
-        type="button"
-        className="block w-full border-0 bg-transparent p-0 text-left text-inherit"
-        onClick={onOpen}
-        aria-label={`Voir ${dish.name}`}
-      >
-        <span className="relative block h-[180px] overflow-hidden bg-muted min-[520px]:h-[160px] sm:h-[180px]">
+      <div className="relative aspect-[4/3] bg-muted">
+        <button
+          type="button"
+          className="absolute inset-0 overflow-hidden rounded-t-[1.35rem] border-0 bg-transparent p-0"
+          onClick={onOpen}
+          aria-label={`Voir ${dish.name}`}
+        >
           {dish.image_url ? (
             <img
               src={dish.image_url}
@@ -58,50 +58,57 @@ export function DishCard({
             />
           )}
           <span className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent" />
-          {!dish.is_available ? (
-            <span className="absolute top-3 left-3 rounded-full bg-foreground/80 px-2.5 py-1 text-[10px] font-bold tracking-wide text-background uppercase backdrop-blur-sm">
-              Indisponible
-            </span>
-          ) : dish.is_bestseller ? (
-            <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/90 px-2.5 py-1 text-[10px] font-bold tracking-wide text-foreground uppercase shadow-sm backdrop-blur-sm">
-              <Star size={11} fill="currentColor" className="text-[var(--copper)]" aria-hidden /> Populaire
-            </span>
-          ) : null}
-        </span>
-        <span className="grid gap-1.5 px-4 pt-4 pb-4 pr-[4.25rem]">
-          <strong className="font-[family-name:var(--font-display)] text-[17px] font-semibold leading-snug tracking-[-0.015em]">
-            {dish.name}
-          </strong>
-          {dish.description ? (
-            <em className="line-clamp-2 text-[13px] leading-snug not-italic text-muted-foreground">{dish.description}</em>
-          ) : null}
-          <b
-            className={cn(
-              "mt-0.5 text-[15px] font-bold tracking-tight text-[var(--copper)]",
-              !dish.is_available && "text-muted-foreground",
-            )}
-          >
-            {formatCurrency(dish.base_price)}
-          </b>
-        </span>
-      </button>
-      {dish.is_available ? (
-        <button
-          key={pressed}
-          type="button"
-          className={cn(
-            "absolute top-[162px] right-3 grid size-10 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_10px_24px_-8px_color-mix(in_oklab,var(--primary)_80%,transparent)] ring-[3px] ring-card transition-transform min-[520px]:top-[142px] min-[520px]:right-3 min-[520px]:size-9 sm:top-[162px] sm:size-10",
-            pressed ? "animate-[add-press_150ms_ease]" : "hover:scale-105",
-          )}
-          onClick={() => {
-            setPressed((count) => count + 1);
-            onQuickAdd();
-          }}
-          aria-label={`Ajouter ${dish.name} au panier`}
-        >
-          <Plus size={20} strokeWidth={2.25} />
         </button>
-      ) : null}
+
+        {!dish.is_available ? (
+          <span className="pointer-events-none absolute top-3 left-3 z-[1] rounded-full bg-foreground/80 px-2.5 py-1 text-[10px] font-bold tracking-wide text-background uppercase backdrop-blur-sm">
+            Indisponible
+          </span>
+        ) : dish.is_bestseller ? (
+          <span className="pointer-events-none absolute top-3 left-3 z-[1] inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/90 px-2.5 py-1 text-[10px] font-bold tracking-wide text-foreground uppercase shadow-sm backdrop-blur-sm">
+            <Star size={11} fill="currentColor" className="text-[var(--copper)]" aria-hidden /> Populaire
+          </span>
+        ) : null}
+
+        {dish.is_available ? (
+          <button
+            key={pressed}
+            type="button"
+            className={cn(
+              "absolute right-3 bottom-0 z-[2] grid size-10 translate-y-1/2 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_10px_24px_-8px_color-mix(in_oklab,var(--primary)_80%,transparent)] ring-[3px] ring-card transition-transform min-[520px]:size-9 sm:size-10",
+              pressed ? "animate-[add-press_150ms_ease]" : "hover:scale-105",
+            )}
+            onClick={() => {
+              setPressed((count) => count + 1);
+              onQuickAdd();
+            }}
+            aria-label={`Ajouter ${dish.name} au panier`}
+          >
+            <Plus size={20} strokeWidth={2.25} />
+          </button>
+        ) : null}
+      </div>
+
+      <button
+        type="button"
+        className="grid flex-1 gap-1.5 border-0 bg-transparent px-3.5 pt-5 pb-3.5 text-left text-inherit min-[520px]:px-3 min-[520px]:pt-4 sm:px-4"
+        onClick={onOpen}
+      >
+        <strong className="font-[family-name:var(--font-display)] text-[16px] font-semibold leading-snug tracking-[-0.015em] min-[520px]:text-[15px] sm:text-[17px]">
+          {dish.name}
+        </strong>
+        {dish.description ? (
+          <em className="line-clamp-2 text-[13px] leading-snug not-italic text-muted-foreground">{dish.description}</em>
+        ) : null}
+        <b
+          className={cn(
+            "mt-auto pt-1 text-[14px] font-bold tracking-tight text-[var(--copper)] min-[520px]:text-[13px] sm:text-[15px]",
+            !dish.is_available && "text-muted-foreground",
+          )}
+        >
+          {formatCurrency(dish.base_price)}
+        </b>
+      </button>
     </article>
   );
 }

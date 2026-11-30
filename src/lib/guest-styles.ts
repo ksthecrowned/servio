@@ -4,7 +4,7 @@
  */
 
 export const GUEST_CARD =
-  "group relative overflow-hidden rounded-[1.35rem] border border-[color-mix(in_oklab,var(--foreground)_7%,transparent)] bg-card shadow-[0_1px_1px_color-mix(in_oklab,var(--foreground)_4%,transparent),0_12px_32px_-18px_color-mix(in_oklab,var(--foreground)_28%,transparent)] transition-[transform,box-shadow] duration-300 ease-out active:scale-[0.985]";
+  "group relative rounded-[1.35rem] border border-[color-mix(in_oklab,var(--foreground)_7%,transparent)] bg-card shadow-[0_1px_1px_color-mix(in_oklab,var(--foreground)_4%,transparent),0_12px_32px_-18px_color-mix(in_oklab,var(--foreground)_28%,transparent)] transition-[transform,box-shadow] duration-300 ease-out active:scale-[0.985]";
 
 export const GUEST_CTA =
   "inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-3.5 text-[15px] font-semibold tracking-[-0.01em] text-primary-foreground shadow-[0_14px_34px_-14px_color-mix(in_oklab,var(--primary)_70%,transparent)] transition-[transform,box-shadow] duration-200 hover:scale-[1.015] hover:shadow-[0_18px_40px_-14px_color-mix(in_oklab,var(--primary)_80%,transparent)] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50";
