@@ -76,7 +76,7 @@ export function CartSheet({
 
           {lines.length === 0 ? (
             <div className="py-10 text-center text-muted-foreground">
-              <p className="font-[family-name:var(--font-display)] text-xl font-bold text-foreground">Panier vide</p>
+              <p className="font-display text-xl font-bold text-foreground">Panier vide</p>
               <p className="mt-1 text-sm">Ajoutez des plats depuis le menu.</p>
             </div>
           ) : (
@@ -190,7 +190,7 @@ export function CartSheet({
 
         {lines.length > 0 ? (
           <div className="shrink-0 border-t border-border/70 bg-card px-5 py-3 pb-[max(12px,env(safe-area-inset-bottom))]">
-            <button type="button" className={cn(GUEST_CTA, "min-h-[52px]")} onClick={submit} disabled={isPending}>
+            <button type="button" className={cn(GUEST_CTA, "min-h-13")} onClick={submit} disabled={isPending}>
               {isPending ? "Envoi en cuisine…" : `Commander · ${formatCurrency(subtotal)}`}
             </button>
           </div>

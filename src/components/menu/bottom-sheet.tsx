@@ -79,7 +79,7 @@ export function BottomSheet({
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
         className={cn(
-          "relative z-10 flex w-full max-w-[720px] flex-col rounded-t-[1.75rem] border border-foreground/[0.06] bg-card/95 shadow-[0_-20px_50px_-20px_rgba(0,0,0,0.4)] backdrop-blur-xl transition-transform duration-220 ease-out",
+          "relative z-10 flex w-full max-w-180 flex-col rounded-t-[1.75rem] border border-foreground/6 bg-card/95 shadow-[0_-20px_50px_-20px_rgba(0,0,0,0.4)] backdrop-blur-xl transition-transform duration-220 ease-out",
           entered && dragY === 0 ? "translate-y-0" : "",
           !entered ? "translate-y-full" : "",
           className,
@@ -108,7 +108,7 @@ export function BottomSheet({
         {title ? (
           <h2
             id={titleId}
-            className="px-5 pb-2 pt-1 font-[family-name:var(--font-display)] text-[1.35rem] font-semibold tracking-[-0.02em]"
+            className="px-5 pb-2 pt-1 font-display text-[1.35rem] font-semibold tracking-[-0.02em]"
           >
             {title}
           </h2>
