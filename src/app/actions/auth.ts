@@ -92,3 +92,26 @@ export async function signOutOwner() {
   await supabase.auth.signOut();
   redirect("/login");
 }
+
+export async function requestPasswordReset(
+  _prevState: AuthActionState,
+  formData: FormData,
+): Promise<AuthActionState> {
+  const email = String(formData.get("email") ?? "");
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=/reset-password`,
+  });
+
+  if (error) {
+    return { error: authErrorMessage(error), values: { email } };
+  }
+
+  // Ne pas indiquer si l'e-mail existe ou non (prévention énumération).
+  return {
+    error: null,
+    notice: `Si un compte existe avec l'adresse ${email}, vous recevrez un lien de réinitialisation dans quelques minutes.`,
+  };
+}
+

@@ -32,7 +32,15 @@ export function LoginForm() {
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="password">Mot de passe</Label>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="password">Mot de passe</Label>
+              <Link
+                href="/forgot-password"
+                className="text-sm text-muted-foreground underline underline-offset-4"
+              >
+                Mot de passe oublié ?
+              </Link>
+            </div>
             <Input id="password" name="password" type="password" required autoComplete="current-password" />
           </div>
           {state.error ? <p className="text-sm text-destructive">{state.error}</p> : null}

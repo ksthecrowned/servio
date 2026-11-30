@@ -157,7 +157,27 @@ export function DishOrderPanel({ dish, onAdded }: { dish: MenuItemForCart; onAdd
   );
 }
 
-/** Floating "view cart" button, above the bottom navigation. */
+/**
+ * The menu card's quick "+": one unit, no size, no add-ons. Only for dishes
+ * without sizes (opensSheetOnQuickAdd); the others open the dish first.
+ */
+export function useQuickAdd() {
+  const { addLine } = useCart();
+  return (dish: MenuItemForCart) =>
+    addLine({
+      itemId: dish.id,
+      itemName: dish.name,
+      isVeg: dish.is_veg,
+      variantId: null,
+      variantName: null,
+      unitPrice: dish.base_price,
+      addons: [],
+      quantity: 1,
+      specialInstructions: "",
+    });
+}
+
+/** Floating "view cart" button at the bottom of the menu. */
 export function GuestCartBar({ onOpen }: { onOpen: () => void }) {
   const { itemCount, subtotal } = useCart();
   if (itemCount === 0) return null;

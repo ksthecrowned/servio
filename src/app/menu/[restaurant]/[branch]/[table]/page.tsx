@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { GuestExperience } from "@/components/menu/guest-experience";
-import { getMenuData, resolveTable } from "@/lib/menu-data";
+import { getMenuData, getRestaurantRating, resolveTable } from "@/lib/menu-data";
 import { ensureOpenTableSession } from "@/lib/table-session";
 
 export default async function TableMenuPage(
@@ -16,7 +16,11 @@ export default async function TableMenuPage(
 
   if (!table) notFound();
 
-  const session = await ensureOpenTableSession(data.branch.id, table.id);
+  // Opens the table's session on scan (or reuses it); nothing to read back.
+  const [, rating] = await Promise.all([
+    ensureOpenTableSession(data.branch.id, table.id),
+    getRestaurantRating(data.restaurant.id),
+  ]);
 
   return (
     <GuestExperience
@@ -27,7 +31,7 @@ export default async function TableMenuPage(
       branchSlug={data.branch.slug}
       branchId={data.branch.id}
       tableId={table.id}
-      sessionOpenedAt={session?.openedAt ?? new Date().toISOString()}
+      rating={rating}
     />
   );
 }

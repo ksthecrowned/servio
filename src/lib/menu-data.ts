@@ -1,3 +1,5 @@
+import { averageRating } from "@/lib/guest-ui";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export async function getMenuData(restaurantSlug: string, branchSlug: string) {
@@ -55,4 +57,19 @@ export async function resolveTable(branchId: string, tableId: string) {
     .maybeSingle();
 
   return table;
+}
+
+/**
+ * Mean guest rating shown on the menu hero. Feedback is private to the
+ * restaurant (RLS), so only the aggregate leaves the server.
+ */
+export async function getRestaurantRating(restaurantId: string) {
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("feedback")
+    .select("food_rating, service_rating, experience_rating")
+    .eq("restaurant_id", restaurantId)
+    .order("created_at", { ascending: false })
+    .limit(500);
+  return averageRating(data ?? []);
 }

@@ -10,37 +10,30 @@ import {
   ChevronRight,
   Clock3,
   Droplets,
-  FileQuestion,
   GlassWater,
-  Home,
   Menu as MenuIcon,
   MessageCircleQuestion,
   MoreHorizontal,
   ReceiptText,
-  Search,
   Send,
   Sparkles,
   TriangleAlert,
   Utensils,
-  UtensilsCrossed,
-  X,
 } from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { listTableOrders, type TableOrder } from "@/app/actions/orders";
 import { listTableRequests, requestWaiterAssistance, type TableRequest } from "@/app/actions/waiter-requests";
 import { requestDetail, requestPhase, requestTitle } from "@/lib/request-status";
 import type { MenuItemForCart } from "@/lib/cart-types";
-import {
-  CartScreen,
-  DishOrderPanel,
-  GuestCartBar,
-  isOrderInProgress,
-  TableOrders,
-} from "@/components/menu/guest-ordering";
+import { DishCard, FeaturedCard } from "@/components/menu/dish-card";
+import { CartScreen, DishOrderPanel, GuestCartBar, TableOrders, useQuickAdd } from "@/components/menu/guest-ordering";
+import { MenuHeader } from "@/components/menu/menu-header";
+import { MenuHero } from "@/components/menu/menu-hero";
 import { formatCurrency } from "@/lib/currency";
+import { bellCount, featuredDishes, opensSheetOnQuickAdd } from "@/lib/guest-ui";
 
-type View = "home" | "menu" | "detail" | "cart" | "call" | "water" | "bill" | "other" | "question" | "requests";
+type View = "menu" | "detail" | "cart" | "call" | "water" | "bill" | "other" | "question" | "requests";
 type Dish = MenuItemForCart & { categoryName: string };
 type Category = { id: string; name: string; menu_items: MenuItemForCart[] };
 
@@ -54,21 +47,6 @@ const TYPE_TITLE: Record<string, string> = {
 
 function formatPrice(price: number) {
   return formatCurrency(price);
-}
-
-function mark(name: string) {
-  return (
-    name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? "")
-      .join("") || "S"
-  );
-}
-
-function greeting() {
-  return new Date().getHours() >= 18 ? "Bonsoir" : "Bonjour";
 }
 
 function tableLine(label?: string | null) {
@@ -106,23 +84,33 @@ export function GuestExperience({
   branchSlug,
   branchId,
   tableId,
-  sessionOpenedAt,
+  rating,
 }: {
-  restaurant: { name: string; description: string | null; cuisine_type: string | null };
+  restaurant: {
+    name: string;
+    description: string | null;
+    cuisine_type: string | null;
+    logo_url: string | null;
+    cover_image_url: string | null;
+  };
   categories: Category[];
   tableLabel?: string | null;
   restaurantSlug: string;
   branchSlug: string;
   branchId: string;
   tableId: string;
-  sessionOpenedAt: string;
+  rating: number | null;
 }) {
-  const [view, setView] = useState<View>("home");
+  const [view, setView] = useState<View>("menu");
   const [dish, setDish] = useState<Dish | null>(null);
   const [requests, setRequests] = useState<TableRequest[]>([]);
   const [orders, setOrders] = useState<TableOrder[]>([]);
   const [toast, setToast] = useState<string | null>(null);
-  const startedAt = clock(sessionOpenedAt);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const quickAdd = useQuickAdd();
+  // Where the guest was on the menu, to come back there from a dish.
+  const menuScroll = useRef(0);
 
   const dishes = useMemo(
     () => categories.flatMap((category) => category.menu_items.map((item) => ({ ...item, categoryName: category.name }))),
@@ -154,12 +142,22 @@ export function GuestExperience({
   }, [branchId, tableId]);
 
   const navigate = (next: View) => {
+    if (view === "menu") menuScroll.current = window.scrollY;
     setView(next);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (next === "menu") {
+      // Back on the menu: return to where the guest was once it has rendered.
+      requestAnimationFrame(() => window.scrollTo({ top: menuScroll.current }));
+    } else {
+      window.scrollTo({ top: 0 });
+    }
   };
 
-  const activeCount =
-    requests.filter((request) => !request.resolved_at).length + orders.filter(isOrderInProgress).length;
+  const openDish = (item: Dish) => {
+    setDish(item);
+    navigate("detail");
+  };
+
+  const badge = bellCount(requests, orders);
 
   async function send(type: string, title: string, note?: string) {
     if (requests.some((request) => !request.resolved_at && request.type === type && (request.note ?? "") === (note ?? ""))) {
@@ -187,35 +185,40 @@ export function GuestExperience({
         </div>
       ) : null}
 
-      <header className="app-header">
-        <button type="button" className="brand" onClick={() => navigate("home")}>
-          <span className="brand-mark">{mark(restaurant.name)}</span>
-          <span>
-            <strong>{restaurant.name}</strong>
-            <small>{tableLine(tableLabel) ?? "Table"} · Session active</small>
-          </span>
-        </button>
-      </header>
+      <MenuHeader
+        restaurant={restaurant}
+        tableLine={tableLine(tableLabel) ?? "Table"}
+        badge={badge}
+        onBell={() => navigate("requests")}
+        searchOpen={searchOpen}
+        query={query}
+        onSearchOpen={() => {
+          if (view !== "menu") navigate("menu");
+          setSearchOpen(true);
+        }}
+        onSearchClose={() => {
+          setSearchOpen(false);
+          setQuery("");
+        }}
+        onQuery={setQuery}
+      />
 
-      {view === "home" && (
-        <HomeScreen
-          restaurant={restaurant}
-          tableLabel={tableLabel}
-          dishCount={dishes.length}
-          activeCount={activeCount}
-          startedAt={startedAt}
-          navigate={navigate}
-        />
-      )}
       {view === "menu" && (
         <MenuScreen
           restaurant={restaurant}
           tableLabel={tableLabel}
+          rating={rating}
           categories={categories}
           dishes={dishes}
-          openDish={(item) => {
-            setDish(item);
-            navigate("detail");
+          query={query}
+          openDish={openDish}
+          quickAdd={(item) => {
+            if (opensSheetOnQuickAdd(item)) {
+              openDish(item);
+              return;
+            }
+            quickAdd(item);
+            setToast("Ajouté au panier");
           }}
         />
       )}
@@ -285,113 +288,28 @@ export function GuestExperience({
           orders={orders}
           restaurantSlug={restaurantSlug}
           branchSlug={branchSlug}
-          menu={() => navigate("menu")}
+          navigate={navigate}
           tableLabel={tableLabel}
         />
       )}
 
-      {["home", "menu", "requests"].includes(view) ? <GuestCartBar onOpen={() => navigate("cart")} /> : null}
-
-      <nav className="bottom-nav" aria-label="Navigation principale">
-        <button type="button" className={view === "home" ? "active" : ""} onClick={() => navigate("home")}>
-          <Home size={21} />
-          <span>Accueil</span>
-        </button>
-        <button
-          type="button"
-          className={view === "menu" || view === "detail" ? "active" : ""}
-          onClick={() => navigate("menu")}
-        >
-          <UtensilsCrossed size={21} />
-          <span>Menu</span>
-        </button>
-        <button
-          type="button"
-          className={["call", "water", "bill", "other", "question"].includes(view) ? "active" : ""}
-          onClick={() => navigate("other")}
-        >
-          <Bell size={21} />
-          <span>Service</span>
-        </button>
-        <button type="button" className={view === "requests" ? "active" : ""} onClick={() => navigate("requests")}>
-          <span className="nav-icon">
-            <Clock3 size={21} />
-            {activeCount > 0 ? <b>{activeCount}</b> : null}
-          </span>
-          <span>Suivi</span>
-        </button>
-      </nav>
+      {view === "menu" || view === "requests" ? <GuestCartBar onOpen={() => navigate("cart")} /> : null}
     </>
   );
 }
 
-function HomeScreen({
-  restaurant,
-  tableLabel,
-  dishCount,
-  activeCount,
-  startedAt,
-  navigate,
-}: {
-  restaurant: { name: string; description: string | null; cuisine_type: string | null };
-  tableLabel?: string | null;
-  dishCount: number;
-  activeCount: number;
-  startedAt: string;
-  navigate: (view: View) => void;
-}) {
+/** Service shortcuts, shown in "Mon suivi" until the service sheet (§9). */
+function ServiceActions({ navigate }: { navigate: (view: View) => void }) {
   return (
-    <div className="screen home-screen animate-in">
-      <section className="welcome">
-        <p className="eyebrow">
-          {greeting()}
-          {tableLine(tableLabel) ? ` · ${tableLine(tableLabel)}` : ""}
-        </p>
-        <h1>
-          Bienvenue chez
-          <br />
-          {restaurant.name}
-        </h1>
-        <p>{restaurant.description || "Bienvenue à table. Prenez le temps de découvrir notre cuisine."}</p>
-      </section>
-      <button type="button" className="menu-feature" onClick={() => navigate("menu")}>
-        <span>
-          <small>LA CARTE</small>
-          <strong>Découvrez le menu</strong>
-          <em>
-            {dishCount} création{dishCount > 1 ? "s" : ""}
-            {restaurant.cuisine_type ? ` · ${restaurant.cuisine_type}` : ""}
-          </em>
-        </span>
-        <span className="round-arrow">
-          <ChevronRight />
-        </span>
-      </button>
-      <section>
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">SERVICE À TABLE</p>
-            <h2>Que souhaitez-vous ?</h2>
-          </div>
-          {activeCount > 0 ? (
-            <button type="button" className="active-link" onClick={() => navigate("requests")}>
-              <span>{activeCount}</span> en cours
-            </button>
-          ) : null}
-        </div>
-        <div className="action-grid">
-          <Action icon={<BellRing />} label="Appeler un serveur" onClick={() => navigate("call")} />
-          <Action icon={<GlassWater />} label="Demander de l’eau" onClick={() => navigate("water")} />
-          <Action icon={<ReceiptText />} label="Demander l’addition" onClick={() => navigate("bill")} />
-          <Action icon={<MoreHorizontal />} label="Autres demandes" onClick={() => navigate("other")} />
-        </div>
-      </section>
-      <div className="session-note">
-        <Clock3 size={17} />
-        <span>Session ouverte à {startedAt}</span>
-        <span className="status-dot" /> Active
+    <section className="service-actions">
+      <h2 className="list-title">Que souhaitez-vous ?</h2>
+      <div className="action-grid">
+        <Action icon={<BellRing />} label="Appeler un serveur" onClick={() => navigate("call")} />
+        <Action icon={<GlassWater />} label="Demander de l’eau" onClick={() => navigate("water")} />
+        <Action icon={<ReceiptText />} label="Demander l’addition" onClick={() => navigate("bill")} />
+        <Action icon={<MoreHorizontal />} label="Couverts / autre" onClick={() => navigate("other")} />
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -405,123 +323,173 @@ function Action({ icon, label, onClick }: { icon: ReactNode; label: string; onCl
   );
 }
 
+function plural(count: number, word: string) {
+  return `${count} ${word}${count > 1 ? "s" : ""}`;
+}
+
 function MenuScreen({
   restaurant,
   tableLabel,
+  rating,
   categories,
   dishes,
+  query,
   openDish,
+  quickAdd,
 }: {
-  restaurant: { name: string };
+  restaurant: { name: string; cuisine_type: string | null; cover_image_url: string | null };
   tableLabel?: string | null;
+  rating: number | null;
   categories: Category[];
   dishes: Dish[];
+  query: string;
   openDish: (dish: Dish) => void;
+  quickAdd: (dish: Dish) => void;
 }) {
-  const [category, setCategory] = useState("Tout");
-  const [query, setQuery] = useState("");
-  const shown = dishes.filter((item) => {
-    const inCategory = category === "Tout" || item.categoryName === category;
-    const needle = query.toLowerCase();
-    return inCategory && `${item.name} ${item.description ?? ""}`.toLowerCase().includes(needle);
-  });
-  const featured = dishes.filter((item) => item.is_bestseller && item.is_available);
+  const sections = useMemo(
+    () =>
+      categories
+        .map((category) => ({ ...category, dishes: dishes.filter((dish) => dish.categoryName === category.name) }))
+        .filter((category) => category.dishes.length > 0),
+    [categories, dishes],
+  );
+  const featured = featuredDishes(dishes);
+  const [active, setActive] = useState<string>("all");
+  const pills = useRef<HTMLDivElement>(null);
+  const needle = query.trim().toLowerCase();
+  const results = needle
+    ? dishes.filter((item) => `${item.name} ${item.description ?? ""}`.toLowerCase().includes(needle))
+    : [];
+
+  // Highlight the pill of the category being read.
+  useEffect(() => {
+    if (needle) return;
+    const nodes = sections
+      .map((section) => document.getElementById(`cat-${section.id}`))
+      .filter((node): node is HTMLElement => node !== null);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((entry) => entry.isIntersecting);
+        if (visible.length === 0) {
+          // Back above the first category: "Tout" again.
+          if (nodes[0] && nodes[0].getBoundingClientRect().top > 130) setActive("all");
+          return;
+        }
+        const top = visible.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        setActive(top.target.id.slice(4));
+      },
+      // A section counts as read while it crosses the band under the pills.
+      { rootMargin: "-130px 0px -55% 0px" },
+    );
+    nodes.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, [sections, needle]);
+
+  // Keep the active pill in view without moving the page.
+  useEffect(() => {
+    const strip = pills.current;
+    const pill = strip?.querySelector<HTMLElement>(`[data-pill="${active}"]`);
+    if (!strip || !pill) return;
+    strip.scrollTo({ left: pill.offsetLeft - strip.clientWidth / 2 + pill.clientWidth / 2, behavior: "smooth" });
+  }, [active]);
+
+  function jump(id: string) {
+    setActive(id);
+    const target =
+      id === "all" ? document.getElementById("menu-start") : document.getElementById(`cat-${id}`);
+    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  const subtitle = [restaurant.cuisine_type, tableLine(tableLabel)].filter(Boolean).join(" · ");
 
   return (
-    <div className="screen menu-screen animate-in">
-      <div className="menu-intro">
-        <p className="eyebrow">
-          {restaurant.name}
-          {tableLine(tableLabel) ? ` · ${tableLine(tableLabel)}` : ""}
-        </p>
-        <h1>Le menu</h1>
-        <p>Une cuisine à parcourir depuis votre table.</p>
-      </div>
-      <label className="search-box">
-        <Search size={20} />
-        <input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Rechercher un plat, un ingrédient…"
-          aria-label="Rechercher dans le menu"
-        />
-        {query ? (
-          <button type="button" onClick={() => setQuery("")} aria-label="Effacer la recherche">
-            <X size={18} />
-          </button>
-        ) : null}
-      </label>
-      <div className="category-strip">
-        <button type="button" className={category === "Tout" ? "active" : ""} onClick={() => setCategory("Tout")}>
+    <div className="menu-page">
+      <MenuHero restaurant={{ ...restaurant }} subtitle={subtitle} rating={rating} />
+
+      <div id="menu-start" className="category-pills" ref={pills} role="tablist" aria-label="Catégories">
+        <button
+          type="button"
+          role="tab"
+          data-pill="all"
+          aria-selected={active === "all"}
+          className={active === "all" ? "active" : ""}
+          onClick={() => jump("all")}
+        >
           Tout
         </button>
-        {categories.map((item) => (
+        {sections.map((section) => (
           <button
-            key={item.id}
+            key={section.id}
             type="button"
-            className={category === item.name ? "active" : ""}
-            onClick={() => setCategory(item.name)}
+            role="tab"
+            data-pill={section.id}
+            aria-selected={active === section.id}
+            className={active === section.id ? "active" : ""}
+            onClick={() => jump(section.id)}
           >
-            {item.name}
+            {section.name}
           </button>
         ))}
       </div>
-      {!query && category === "Tout" && featured.length > 0 ? (
-        <section>
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">SÉLECTION</p>
-              <h2>À découvrir</h2>
+
+      {needle ? (
+        <section className="menu-section">
+          <div className="menu-section-heading">
+            <h2>Recherche « {query.trim()} »</h2>
+            <span>{plural(results.length, "résultat")}</span>
+          </div>
+          {results.length ? (
+            <div className="dish-grid">
+              {results.map((item) => (
+                <DishCard key={item.id} dish={item} onOpen={() => openDish(item)} onQuickAdd={() => quickAdd(item)} />
+              ))}
             </div>
-          </div>
-          <div className="featured-scroll">
-            {featured.map((item) => (
-              <button key={item.id} type="button" className="featured-dish" onClick={() => openDish(item)}>
-                {item.image_url ? <img src={item.image_url} alt={item.name} /> : <span className="dish-photo" />}
-                <span className="image-label">Recommandé</span>
-                <span className="featured-caption">
-                  <strong>{item.name}</strong>
-                  <em>{formatPrice(item.base_price)}</em>
-                </span>
-              </button>
-            ))}
-          </div>
+          ) : (
+            <div className="empty-state">
+              <h3>Aucun résultat</h3>
+              <p>Essayez un autre nom ou parcourez nos catégories.</p>
+            </div>
+          )}
         </section>
-      ) : null}
-      <section>
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">{query ? `${shown.length} résultat${shown.length > 1 ? "s" : ""}` : category}</p>
-            <h2>{query ? `Recherche « ${query} »` : category === "Tout" ? "Toute la carte" : category}</h2>
-          </div>
-        </div>
-        {shown.length ? (
-          <div className="dish-list">
-            {shown.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`dish-row ${item.is_available ? "" : "unavailable"}`}
-                onClick={() => item.is_available && openDish(item)}
-              >
-                {item.image_url ? <img src={item.image_url} alt="" /> : <span className="dish-photo-thumb" />}
-                <span className="dish-copy">
-                  {item.is_bestseller ? <small>Recommandé</small> : null}
-                  <strong>{item.name}</strong>
-                  {item.description ? <em>{item.description}</em> : null}
-                  <b>{item.is_available ? formatPrice(item.base_price) : "Indisponible"}</b>
-                </span>
-                <ChevronRight size={18} />
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className="empty-state">
-            <h3>Aucun résultat</h3>
-            <p>Essayez un autre nom ou parcourez nos catégories.</p>
-          </div>
-        )}
-      </section>
+      ) : (
+        <>
+          {featured.length > 0 ? (
+            <section className="menu-section">
+              <div className="menu-section-heading">
+                <h2>
+                  <Sparkles size={16} aria-hidden /> Sélection du moment
+                </h2>
+              </div>
+              <div className="featured-row">
+                {featured.map((item) => (
+                  <FeaturedCard key={item.id} dish={item} onOpen={() => openDish(item)} />
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {sections.map((section) => (
+            <section key={section.id} id={`cat-${section.id}`} className="menu-section">
+              <div className="menu-section-heading">
+                <h2>{section.name}</h2>
+                <span>{plural(section.dishes.length, "plat")}</span>
+              </div>
+              <div className="dish-grid">
+                {section.dishes.map((item) => (
+                  <DishCard key={item.id} dish={item} onOpen={() => openDish(item)} onQuickAdd={() => quickAdd(item)} />
+                ))}
+              </div>
+            </section>
+          ))}
+
+          {sections.length === 0 ? (
+            <div className="empty-state">
+              <h3>Le menu arrive bientôt</h3>
+              <p>Aucun plat n’est encore en ligne. Un serveur peut vous présenter la carte.</p>
+            </div>
+          ) : null}
+        </>
+      )}
     </div>
   );
 }
@@ -806,23 +774,25 @@ function RequestsScreen({
   orders,
   restaurantSlug,
   branchSlug,
-  menu,
+  navigate,
   tableLabel,
 }: {
   requests: TableRequest[];
   orders: TableOrder[];
   restaurantSlug: string;
   branchSlug: string;
-  menu: () => void;
+  navigate: (view: View) => void;
   tableLabel?: string | null;
 }) {
+  const menu = () => navigate("menu");
   return (
     <div className="screen requests-screen animate-in">
       <div className="page-heading">
         <p className="eyebrow">SESSION{tableLine(tableLabel) ? ` · ${tableLine(tableLabel)?.toUpperCase()}` : ""}</p>
-        <h1>Mon suivi</h1>
-        <p>Suivez vos commandes et vos demandes pendant le repas.</p>
+        <h1>Service & suivi</h1>
+        <p>Appelez l’équipe et suivez vos commandes pendant le repas.</p>
       </div>
+      <ServiceActions navigate={navigate} />
       <TableOrders orders={orders} restaurantSlug={restaurantSlug} branchSlug={branchSlug} />
       <div className="requests-list">
         {requests.length > 0 && orders.length > 0 ? <h2 className="list-title">Mes demandes</h2> : null}
