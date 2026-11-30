@@ -15,7 +15,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       type="button"
       onClick={toggle}
       className={cn(
-        "relative grid size-10 place-items-center rounded-full text-foreground/80 transition-all duration-150 hover:bg-foreground/[0.05] hover:text-foreground active:scale-95 sm:size-11",
+        "relative grid size-10 place-items-center rounded-full text-foreground/80 transition-all duration-150 hover:bg-foreground/5 hover:text-foreground active:scale-95 sm:size-11",
         className,
       )}
       aria-label={dark ? "Passer en mode clair" : "Passer en mode sombre"}

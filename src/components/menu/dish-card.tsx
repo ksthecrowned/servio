@@ -75,7 +75,7 @@ export function DishCard({
             key={pressed}
             type="button"
             className={cn(
-              "absolute right-3 bottom-0 z-[2] grid size-10 translate-y-1/2 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_10px_24px_-8px_color-mix(in_oklab,var(--primary)_80%,transparent)] ring-[3px] ring-card transition-transform min-[520px]:size-9 sm:size-10",
+              "absolute right-3 bottom-0 z-[2] grid size-10 translate-y-1/2 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_2px_8px_-2px_color-mix(in_oklab,var(--primary)_40%,transparent)] ring-[3px] ring-card transition-transform min-[520px]:size-9 sm:size-10",
               pressed ? "animate-[add-press_150ms_ease]" : "hover:scale-105",
             )}
             onClick={() => {
@@ -118,7 +118,7 @@ export function FeaturedCard({ dish, onOpen }: { dish: MenuItemForCart; onOpen: 
   return (
     <button
       type="button"
-      className="group relative h-[220px] snap-start overflow-hidden rounded-[1.35rem] border-0 bg-muted p-0 text-left text-white shadow-[0_16px_40px_-20px_rgba(0,0,0,0.55)] transition-transform duration-300 active:scale-[0.985]"
+      className="group relative h-[220px] snap-start overflow-hidden rounded-[1.35rem] border-0 bg-muted p-0 text-left text-white shadow-[0_4px_16px_-8px_rgba(0,0,0,0.35)] transition-transform duration-300 active:scale-[0.985]"
       onClick={onOpen}
     >
       {dish.image_url ? (

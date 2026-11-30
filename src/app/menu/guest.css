@@ -81,6 +81,15 @@
   background: transparent;
 }
 
+/* Dark mode: keep elevation subtle — borders do most of the work. */
+.dark .guest-app .btn-primary,
+.dark .guest-app .cart-bar,
+.dark .guest-app .dish-card,
+.dark .guest-app .featured-card,
+.dark .guest-app .dish-card-add {
+  box-shadow: none;
+}
+
 @media (min-width: 721px) {
   .dark .guest-app {
     background:
@@ -90,9 +99,7 @@
 
   .dark .guest-app .app-shell {
     background: var(--background);
-    box-shadow:
-      0 1px 2px color-mix(in oklab, black 40%, transparent),
-      0 28px 64px -28px color-mix(in oklab, black 55%, transparent);
+    box-shadow: 0 1px 2px color-mix(in oklab, black 25%, transparent);
   }
 }
 
@@ -327,7 +334,7 @@
 .guest-app .btn-primary {
   background: var(--primary);
   color: var(--primary-foreground);
-  box-shadow: 0 10px 30px -10px color-mix(in oklab, var(--primary) 55%, transparent);
+  box-shadow: 0 4px 14px -6px color-mix(in oklab, var(--primary) 40%, transparent);
 }
 
 .guest-app .btn-secondary {
@@ -829,7 +836,7 @@
   background: var(--primary);
   color: var(--primary-foreground);
   font-weight: 700;
-  box-shadow: 0 12px 30px -12px color-mix(in oklab, var(--primary) 70%, transparent);
+  box-shadow: 0 4px 16px -6px color-mix(in oklab, var(--primary) 40%, transparent);
   animation: cart-bar-in 0.35s cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
@@ -1524,7 +1531,7 @@
   border-radius: 12px;
   scroll-snap-align: start;
   background: var(--muted);
-  box-shadow: 0 8px 20px -12px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 4px 14px -8px rgba(0, 0, 0, 0.3);
   text-align: left;
   color: #fff;
 }
@@ -1580,9 +1587,7 @@
   border-radius: 1.25rem;
   border: 1px solid color-mix(in oklab, var(--foreground) 8%, transparent);
   background: var(--card);
-  box-shadow:
-    0 1px 2px color-mix(in oklab, var(--foreground) 5%, transparent),
-    0 8px 24px -12px color-mix(in oklab, var(--primary) 22%, transparent);
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--foreground) 4%, transparent);
   overflow: hidden;
 }
 
@@ -1684,7 +1689,7 @@
   border-radius: 50%;
   background: var(--primary);
   color: var(--primary-foreground);
-  box-shadow: 0 8px 18px -8px color-mix(in oklab, var(--primary) 75%, transparent);
+  box-shadow: 0 2px 8px -2px color-mix(in oklab, var(--primary) 40%, transparent);
   transition: transform 150ms ease;
 }
 

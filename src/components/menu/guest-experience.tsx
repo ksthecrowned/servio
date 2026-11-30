@@ -125,7 +125,7 @@ export function GuestExperience({
     <>
       {toast ? (
         <div
-          className="fixed top-3 left-1/2 z-[60] flex w-[min(calc(100%-24px),480px)] -translate-x-1/2 animate-[guest-fade-up_0.35s_cubic-bezier(0.22,1,0.36,1)_both] items-center gap-2.5 rounded-2xl border border-foreground/[0.06] bg-card/95 px-4 py-3.5 text-sm font-semibold shadow-[0_16px_40px_-16px_rgba(0,0,0,0.4)] backdrop-blur-xl"
+          className="fixed top-3 left-1/2 z-[60] flex w-[min(calc(100%-24px),480px)] -translate-x-1/2 animate-[guest-fade-up_0.35s_cubic-bezier(0.22,1,0.36,1)_both] items-center gap-2.5 rounded-2xl border border-foreground/[0.08] bg-card/95 px-4 py-3.5 text-sm font-semibold shadow-[0_4px_16px_-8px_rgba(0,0,0,0.2)] backdrop-blur-xl"
           role="status"
         >
           <CheckCircle2 size={19} className="shrink-0 text-primary" />
@@ -293,7 +293,7 @@ function MenuScreen({
 
       <div
         id="menu-start"
-        className="sticky top-14 z-20 flex gap-2 overflow-x-auto border-b border-foreground/[0.05] bg-background/75 px-4 py-3.5 backdrop-blur-xl sm:top-[70px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="sticky top-[70px] z-20 flex gap-2 overflow-x-auto border-b border-foreground/[0.05] bg-background/75 px-4 py-3.5 backdrop-blur-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         ref={pills}
         role="tablist"
         aria-label="Catégories"
@@ -324,7 +324,7 @@ function MenuScreen({
       </div>
 
       {needle ? (
-        <section className="scroll-mt-28 px-4 pt-7 pb-2 sm:scroll-mt-[130px]">
+        <section className="scroll-mt-[130px] px-4 pt-7 pb-2">
           <SectionHeading title={`Recherche « ${query.trim()} »`} meta={plural(results.length, "résultat")} />
           {results.length ? (
             <div className="grid grid-cols-1 gap-4 min-[520px]:grid-cols-2 min-[520px]:gap-5">
@@ -345,7 +345,7 @@ function MenuScreen({
       ) : (
         <>
           {featured.length > 0 ? (
-            <section className="scroll-mt-28 px-4 pt-7 pb-2 sm:scroll-mt-[130px]">
+            <section className="scroll-mt-[130px] px-4 pt-7 pb-2">
               <SectionHeading
                 title={
                   <>
@@ -362,7 +362,7 @@ function MenuScreen({
           ) : null}
 
           {sections.map((section) => (
-            <section key={section.id} id={`cat-${section.id}`} className="scroll-mt-28 px-4 pt-8 pb-2 sm:scroll-mt-[130px]">
+            <section key={section.id} id={`cat-${section.id}`} className="scroll-mt-[130px] px-4 pt-8 pb-2">
               <SectionHeading title={section.name} meta={plural(section.dishes.length, "plat")} />
               <div className="grid grid-cols-1 gap-4 min-[520px]:grid-cols-2 min-[520px]:gap-5">
                 {section.dishes.map((item, index) => (

@@ -25,7 +25,7 @@ export function CartBar({ onOpen }: { onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
-      className="fixed right-4 bottom-[max(12px,env(safe-area-inset-bottom))] left-4 z-[100] mx-auto flex h-12 max-w-[min(100%,684px)] animate-[cart-bar-in_0.35s_cubic-bezier(0.32,0.72,0,1)_both] items-center gap-2.5 rounded-[14px] border-0 bg-primary px-3 font-semibold text-primary-foreground shadow-[0_12px_28px_-10px_color-mix(in_oklab,var(--primary)_70%,transparent)] transition-transform active:scale-[0.98] sm:h-14 sm:gap-3 sm:px-4"
+      className="fixed right-4 bottom-[max(12px,env(safe-area-inset-bottom))] left-4 z-[100] mx-auto flex h-12 max-w-[min(100%,684px)] animate-[cart-bar-in_0.35s_cubic-bezier(0.32,0.72,0,1)_both] items-center gap-2.5 rounded-[14px] border-0 bg-primary px-3 font-semibold text-primary-foreground shadow-[0_4px_16px_-6px_color-mix(in_oklab,var(--primary)_45%,transparent)] transition-transform active:scale-[0.98] sm:h-14 sm:gap-3 sm:px-4"
     >
       <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-foreground/18 text-[12px] font-bold tabular-nums sm:size-8 sm:text-[13px]">
         {itemCount}

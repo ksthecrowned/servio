@@ -79,7 +79,7 @@ export function BottomSheet({
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
         className={cn(
-          "relative z-10 flex w-full max-w-180 flex-col rounded-t-[1.75rem] border border-foreground/6 bg-card/95 shadow-[0_-20px_50px_-20px_rgba(0,0,0,0.4)] backdrop-blur-xl transition-transform duration-220 ease-out",
+          "relative z-10 flex w-full max-w-180 flex-col rounded-t-[1.75rem] border border-foreground/6 bg-card/95 shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.25)] backdrop-blur-xl transition-transform duration-220 ease-out",
           entered && dragY === 0 ? "translate-y-0" : "",
           !entered ? "translate-y-full" : "",
           className,

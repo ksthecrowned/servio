@@ -61,7 +61,7 @@ export function MenuHero({
                 <img
                   src={restaurant.logo_url}
                   alt=""
-                  className="size-11 rounded-full border border-white/25 object-cover shadow-[0_8px_24px_-10px_rgba(0,0,0,0.6)]"
+                  className="size-11 rounded-full border border-white/25 object-cover shadow-[0_2px_8px_-2px_rgba(0,0,0,0.35)]"
                 />
               ) : null}
               <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-bold tracking-[0.16em] text-white/85 uppercase backdrop-blur-md">
