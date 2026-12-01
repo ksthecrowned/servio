@@ -7,7 +7,16 @@ import { requireCurrentRestaurant } from "@/lib/restaurant";
 import { userFacingError } from "@/lib/supabase/errors";
 import { createClient } from "@/lib/supabase/server";
 
-const FIELDS = ["name", "phone", "description", "taxPercent", "serviceChargePercent"] as const;
+const FIELDS = [
+  "name",
+  "phone",
+  "description",
+  "cuisineType",
+  "website",
+  "instagram",
+  "taxPercent",
+  "serviceChargePercent",
+] as const;
 
 export type SettingsActionState = {
   error: string | null;
@@ -23,6 +32,13 @@ export async function updateRestaurantProfile(
   const name = String(formData.get("name") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim() || null;
   const description = String(formData.get("description") ?? "").trim() || null;
+  const cuisineType = String(formData.get("cuisineType") ?? "").trim() || null;
+  const website = String(formData.get("website") ?? "").trim() || null;
+  const instagramRaw = String(formData.get("instagram") ?? "").trim();
+  const instagram = instagramRaw
+    ? instagramRaw.replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/\/$/, "") ||
+      null
+    : null;
   const taxPercent = Number(formData.get("taxPercent") ?? 0);
   const serviceChargePercent = Number(formData.get("serviceChargePercent") ?? 0);
   const logoUrl = String(formData.get("logoUrl") ?? "").trim() || null;
@@ -30,6 +46,10 @@ export async function updateRestaurantProfile(
   const values = formValues(formData, FIELDS);
   if (!name) {
     return { error: "Indiquez le nom du restaurant.", success: false, values };
+  }
+
+  if (website && !/^https?:\/\//i.test(website) && !/^[a-z0-9.-]+\.[a-z]{2,}/i.test(website)) {
+    return { error: "Indiquez un site web valide (ex. https://…).", success: false, values };
   }
 
   for (const percent of [taxPercent, serviceChargePercent]) {
@@ -45,12 +65,21 @@ export async function updateRestaurantProfile(
   const restaurant = await requireCurrentRestaurant();
   const supabase = await createClient();
 
+  const normalizedWebsite = website
+    ? /^https?:\/\//i.test(website)
+      ? website
+      : `https://${website}`
+    : null;
+
   const { error } = await supabase
     .from("restaurants")
     .update({
       name,
       phone,
       description,
+      cuisine_type: cuisineType,
+      website: normalizedWebsite,
+      instagram,
       tax_percent: Number.isFinite(taxPercent) ? taxPercent : 0,
       service_charge_percent: Number.isFinite(serviceChargePercent) ? serviceChargePercent : 0,
       logo_url: logoUrl,

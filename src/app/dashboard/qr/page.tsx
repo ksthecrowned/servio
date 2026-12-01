@@ -6,11 +6,12 @@ import { NoBranchCallout } from "@/components/dashboard/no-branch-callout";
 import { PrintButton } from "@/components/dashboard/print-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { appUrl } from "@/lib/app-url";
 import { requireCurrentRestaurant } from "@/lib/restaurant";
 import { createClient } from "@/lib/supabase/server";
 
 function siteUrl() {
-  return process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  return appUrl();
 }
 
 export default async function QrPage() {

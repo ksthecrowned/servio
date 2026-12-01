@@ -9,7 +9,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function LoginForm() {
+export function LoginForm({
+  linkError,
+  notice,
+}: {
+  linkError?: boolean;
+  notice?: string | null;
+}) {
   const [state, formAction, isPending] = useActionState(signInOwner, { error: null });
 
   return (
@@ -20,6 +26,12 @@ export function LoginForm() {
       </CardHeader>
       <CardContent>
         <form action={formAction} className="flex flex-col gap-4">
+          {linkError ? (
+            <p className="text-sm text-destructive">
+              Ce lien est invalide ou a expiré. Connectez-vous, ou demandez un nouveau lien.
+            </p>
+          ) : null}
+          {notice ? <p className="text-sm text-brand">{notice}</p> : null}
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="email">E-mail</Label>
             <Input

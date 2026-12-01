@@ -19,32 +19,45 @@ export function ResetPasswordForm() {
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
   const router = useRouter();
-  const supabase = createClient();
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const password = String(new FormData(e.currentTarget).get("password") ?? "");
+    const form = new FormData(e.currentTarget);
+    const password = String(form.get("password") ?? "");
+    const confirm = String(form.get("confirm") ?? "");
+
+    if (password.length < 8) {
+      setError("Mot de passe trop faible : utilisez au moins 8 caractères.");
+      return;
+    }
+    if (password !== confirm) {
+      setError("Les mots de passe ne correspondent pas.");
+      return;
+    }
 
     setIsPending(true);
     setError(null);
 
-    const { error } = await supabase.auth.updateUser({ password });
+    const supabase = createClient();
+    const { error: updateError } = await supabase.auth.updateUser({ password });
 
-    if (error) {
-      const message = error.code ? PASSWORD_ERROR_FR[error.code] : undefined;
+    if (updateError) {
+      const message = updateError.code ? PASSWORD_ERROR_FR[updateError.code] : undefined;
       setError(message ?? "Une erreur est survenue. Réessayez.");
       setIsPending(false);
       return;
     }
 
-    router.push("/dashboard");
+    await supabase.auth.signOut();
+    router.push("/login?notice=password_updated");
+    router.refresh();
   }
 
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
         <CardTitle>Nouveau mot de passe</CardTitle>
-        <CardDescription>Choisissez un mot de passe d'au moins 8 caractères.</CardDescription>
+        <CardDescription>Choisissez un mot de passe d&apos;au moins 8 caractères.</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -53,6 +66,17 @@ export function ResetPasswordForm() {
             <Input
               id="password"
               name="password"
+              type="password"
+              required
+              autoComplete="new-password"
+              minLength={8}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="confirm">Confirmer le mot de passe</Label>
+            <Input
+              id="confirm"
+              name="confirm"
               type="password"
               required
               autoComplete="new-password"

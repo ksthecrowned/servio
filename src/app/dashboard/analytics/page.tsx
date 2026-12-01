@@ -271,7 +271,11 @@ export default async function AnalyticsPage({
             <Stat label="Total période" value={String(rowsPeriod.length)} />
             <Stat label="Terminées" value={String(statusCount("completed"))} />
             <Stat label="Annulées" value={String(statusCount("cancelled"))} />
-            <Stat label="En attente" value={String(statusCount("pending"))} />
+            <Stat
+              label="À confirmer"
+              value={String(statusCount("awaiting_waiter"))}
+            />
+            <Stat label="En cuisine" value={String(statusCount("pending"))} />
           </CardContent>
         </Card>
 

@@ -191,7 +191,7 @@ export function CartSheet({
         {lines.length > 0 ? (
           <div className="shrink-0 border-t border-border/70 bg-card px-5 py-3 pb-[max(12px,env(safe-area-inset-bottom))]">
             <button type="button" className={cn(GUEST_CTA, "min-h-13")} onClick={submit} disabled={isPending}>
-              {isPending ? "Envoi en cuisine…" : `Commander · ${formatCurrency(subtotal)}`}
+              {isPending ? "Envoi…" : `Commander · ${formatCurrency(subtotal)}`}
             </button>
           </div>
         ) : null}

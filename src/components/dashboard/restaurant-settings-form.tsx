@@ -12,6 +12,9 @@ type Restaurant = {
   name: string;
   phone: string | null;
   description: string | null;
+  cuisine_type: string | null;
+  website: string | null;
+  instagram: string | null;
   tax_percent: number;
   service_charge_percent: number;
   logo_url: string | null;
@@ -75,6 +78,37 @@ export function RestaurantSettingsForm({
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="description">Description</Label>
         <Input id="description" name="description" defaultValue={values?.description ?? restaurant.description ?? ""} />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="cuisineType">Type de cuisine</Label>
+        <Input
+          id="cuisineType"
+          name="cuisineType"
+          placeholder="Congolaise, boulangerie, fast-food…"
+          defaultValue={values?.cuisineType ?? restaurant.cuisine_type ?? ""}
+        />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="website">Site web</Label>
+          <Input
+            id="website"
+            name="website"
+            type="text"
+            inputMode="url"
+            placeholder="https://"
+            defaultValue={values?.website ?? restaurant.website ?? ""}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="instagram">Instagram</Label>
+          <Input
+            id="instagram"
+            name="instagram"
+            placeholder="@votrecompte"
+            defaultValue={values?.instagram ?? restaurant.instagram ?? ""}
+          />
+        </div>
       </div>
       <div className="flex gap-4">
         <div className="flex flex-col gap-1.5">

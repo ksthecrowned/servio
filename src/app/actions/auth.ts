@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import type { AuthError } from "@supabase/supabase-js";
 
+import { appUrl } from "@/lib/app-url";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthActionState = {
@@ -49,7 +50,10 @@ export async function signUpOwner(
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { full_name: fullName } },
+    options: {
+      data: { full_name: fullName },
+      emailRedirectTo: `${appUrl()}/auth/callback?next=/onboarding`,
+    },
   });
 
   if (error) {
@@ -99,9 +103,14 @@ export async function requestPasswordReset(
 ): Promise<AuthActionState> {
   const email = String(formData.get("email") ?? "");
 
+  if (!email.trim()) {
+    return { error: "Indiquez votre adresse e-mail.", values: { email } };
+  }
+
   const supabase = await createClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=/reset-password`,
+  // `/auth/accept` handles both PKCE and implicit/hash recovery links.
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+    redirectTo: `${appUrl()}/auth/accept?next=/reset-password`,
   });
 
   if (error) {

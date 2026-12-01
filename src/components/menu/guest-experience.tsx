@@ -211,7 +211,7 @@ export function GuestExperience({
         branchSlug={branchSlug}
         tableId={tableId}
         onOrdered={() => {
-          setToast("Commande envoyée ✓ — La cuisine a reçu votre commande");
+          setToast("Commande envoyée ✓ — Un serveur va la confirmer");
           setServiceTab("orders");
           void listTableOrders(branchId, tableId).then(setOrders);
         }}

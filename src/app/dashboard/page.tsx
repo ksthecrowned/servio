@@ -3,9 +3,11 @@ import Link from "next/link";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { NoBranchCallout } from "@/components/dashboard/no-branch-callout";
 import { SendBriefingForm } from "@/components/dashboard/send-briefing-form";
+import { SetupChecklist } from "@/components/dashboard/setup-checklist";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireCurrentRestaurant } from "@/lib/restaurant";
+import { buildSetupChecklist } from "@/lib/setup-checklist";
 import { loadPlanAccess } from "@/lib/subscription";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency } from "@/lib/currency";
@@ -29,6 +31,10 @@ export default async function DashboardOverviewPage() {
     { data: branches },
     { data: recentBriefings },
     access,
+    { count: tableCount },
+    { count: menuItemCount },
+    { data: brandingProfile },
+    { count: offerCount },
   ] = await Promise.all([
       supabase
         .from("orders")
@@ -65,7 +71,31 @@ export default async function DashboardOverviewPage() {
         .order("sent_at", { ascending: false })
         .limit(10),
       loadPlanAccess(supabase, restaurant.restaurantId),
+      supabase
+        .from("restaurant_tables")
+        .select("id, branches!inner(restaurant_id)", { count: "exact", head: true })
+        .eq("branches.restaurant_id", restaurant.restaurantId),
+      supabase
+        .from("menu_items")
+        .select("id", { count: "exact", head: true })
+        .eq("restaurant_id", restaurant.restaurantId),
+      supabase
+        .from("restaurants")
+        .select("logo_url, cover_image_url")
+        .eq("id", restaurant.restaurantId)
+        .maybeSingle(),
+      supabase
+        .from("offers")
+        .select("id", { count: "exact", head: true })
+        .eq("restaurant_id", restaurant.restaurantId),
     ]);
+
+  const setupSteps = buildSetupChecklist({
+    tableCount: tableCount ?? 0,
+    menuItemCount: menuItemCount ?? 0,
+    hasBranding: Boolean(brandingProfile?.logo_url || brandingProfile?.cover_image_url),
+    offerCount: offerCount ?? 0,
+  });
 
   const todayRevenue = (todayOrders ?? [])
     .filter((o) => o.status !== "cancelled")
@@ -94,6 +124,8 @@ export default async function DashboardOverviewPage() {
         <h1 className="text-2xl font-semibold">Bonjour</h1>
         <p className="text-muted-foreground">{restaurant.restaurantName} — vue en direct</p>
       </div>
+
+      <SetupChecklist restaurantId={restaurant.restaurantId} steps={setupSteps} />
 
       {access.isTrial && (
         <div

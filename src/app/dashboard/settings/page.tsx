@@ -15,7 +15,7 @@ export default async function SettingsPage() {
     supabase
       .from("restaurants")
       .select(
-        "name, phone, description, tax_percent, service_charge_percent, logo_url, cover_image_url",
+        "name, phone, description, cuisine_type, website, instagram, tax_percent, service_charge_percent, logo_url, cover_image_url",
       )
       .eq("id", restaurant.restaurantId)
       .single(),

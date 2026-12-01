@@ -248,7 +248,7 @@ export function CartScreen({
       <div className="page-heading">
         <p className="eyebrow">VOTRE COMMANDE</p>
         <h1>Panier</h1>
-        <p>Vérifiez votre commande avant de l’envoyer en cuisine.</p>
+        <p>Vérifiez votre commande avant de l’envoyer. Un serveur la confirmera.</p>
       </div>
 
       <div className="cart-lines">
@@ -323,7 +323,7 @@ export function CartScreen({
       ) : null}
 
       <button type="button" className="btn btn-primary" onClick={submit} disabled={isPending}>
-        {isPending ? "Envoi en cuisine…" : `Commander · ${formatCurrency(subtotal)}`}
+        {isPending ? "Envoi…" : `Commander · ${formatCurrency(subtotal)}`}
       </button>
       <button type="button" className="btn btn-ghost" onClick={menu} disabled={isPending}>
         Continuer mes achats
