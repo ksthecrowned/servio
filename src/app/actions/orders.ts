@@ -243,6 +243,12 @@ export async function placeStaffOrder(
     return { error: "Impossible d'enregistrer les articles." };
   }
 
+  await admin.from("order_status_history").insert({
+    order_id: order.id,
+    status: "pending",
+    changed_by_staff_id: session.staffId,
+  });
+
   return { orderId: order.id, orderNumber: order.order_number };
 }
 

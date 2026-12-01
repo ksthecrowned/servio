@@ -100,7 +100,7 @@ export function AwaitingOrderCard({
                     }}
                   />
                 </label>
-                <label className="flex min-w-[12rem] flex-1 flex-col gap-1 text-xs text-muted-foreground">
+                <label className="flex min-w-48 flex-1 flex-col gap-1 text-xs text-muted-foreground">
                   Note
                   <Input
                     className="h-8"

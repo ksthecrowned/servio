@@ -18,7 +18,7 @@ export type CancelResult = { error: string | null };
 
 const FALLBACK = "Impossible d’annuler la commande. Réessayez.";
 
-/** The guest who placed the order (holds its tracking link), before the kitchen accepts it. */
+/** Guest who placed the order, only while it awaits waiter confirmation. */
 export async function cancelOrderAsGuest(
   orderId: string,
   restaurantSlug: string,

@@ -29,7 +29,7 @@ export function GuestCancelOrder({
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border p-4">
-      <p className="text-sm">Annuler cette commande ? La cuisine ne l’a pas encore acceptée.</p>
+      <p className="text-sm">Annuler cette commande ? Votre serveur ne l’a pas encore confirmée.</p>
       <div className="flex gap-2">
         <Button
           type="button"

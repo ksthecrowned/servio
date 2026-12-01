@@ -38,7 +38,7 @@ export function OrderStatusStepper({ status }: { status: string }) {
             ) : null}
             <span
               className={cn(
-                "relative z-[1] grid size-4 place-items-center rounded-full border-2 transition-transform",
+                "relative z-1 grid size-4 place-items-center rounded-full border-2 transition-transform",
                 done && "border-primary bg-primary",
                 active && "scale-110 border-primary bg-primary shadow-[0_0_0_4px_color-mix(in_oklab,var(--primary)_22%,transparent)]",
                 !done && !active && "border-border bg-background",
