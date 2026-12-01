@@ -17,10 +17,17 @@ export default async function QrPage() {
   const restaurant = await requireCurrentRestaurant();
   const supabase = await createClient();
 
-  const { data: branches } = await supabase
-    .from("branches")
-    .select("id, slug, name, restaurant_tables(id, label)")
-    .eq("restaurant_id", restaurant.restaurantId);
+  const [{ data: branches }, { data: profile }] = await Promise.all([
+    supabase
+      .from("branches")
+      .select("id, slug, name, restaurant_tables(id, label)")
+      .eq("restaurant_id", restaurant.restaurantId),
+    supabase
+      .from("restaurants")
+      .select("logo_url")
+      .eq("id", restaurant.restaurantId)
+      .maybeSingle(),
+  ]);
 
   const branchCards = await Promise.all(
     (branches ?? []).map(async (branch) => {
@@ -48,9 +55,18 @@ export default async function QrPage() {
         <PrintButton label="Imprimer tous les QR" />
       </div>
 
-      <p className="hidden text-center text-lg font-semibold print:block">
-        {restaurant.restaurantName} — QR codes tables
-      </p>
+      <div className="hidden flex-col items-center gap-2 print:flex">
+        {profile?.logo_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={profile.logo_url}
+            alt=""
+            className="h-12 w-auto object-contain"
+          />
+        ) : null}
+        <p className="text-center text-xl font-semibold">{restaurant.restaurantName}</p>
+        <p className="text-sm text-muted-foreground">Scannez pour commander</p>
+      </div>
 
       {branchCards.map((branch) => (
         <Card key={branch.id} className="print:break-inside-avoid print:border-0 print:shadow-none">
@@ -64,13 +80,24 @@ export default async function QrPage() {
                   key={table.id}
                   className="flex flex-col items-center gap-2 rounded-md border p-4 text-center print:break-inside-avoid"
                 >
+                  {profile?.logo_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={profile.logo_url}
+                      alt=""
+                      className="hidden h-8 w-auto object-contain print:block"
+                    />
+                  ) : null}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={table.dataUrl}
                     alt={`QR code de ${table.label}`}
-                    className="size-28 rounded print:size-32"
+                    className="size-28 rounded print:size-36"
                   />
-                  <p className="text-sm font-medium">{table.label}</p>
+                  <p className="text-base font-semibold print:text-lg">{table.label}</p>
+                  <p className="hidden text-xs text-muted-foreground print:block">
+                    {restaurant.restaurantName}
+                  </p>
                   <p className="text-xs break-all text-muted-foreground print:hidden">{table.url}</p>
                   <a
                     href={table.dataUrl}

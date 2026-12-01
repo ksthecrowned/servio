@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 
 import { BrandMark } from "@/components/brand-mark";
-import { SidebarNav } from "@/components/dashboard/sidebar-nav";
+import { SidebarNav, type NavBadges } from "@/components/dashboard/sidebar-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 
@@ -13,17 +13,21 @@ export function MobileNav({
   restaurantName,
   roleLabel,
   signOut,
+  badges,
 }: {
   restaurantName: string;
   roleLabel: string;
   signOut: () => Promise<void>;
+  badges?: NavBadges;
 }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const [prevPathname, setPrevPathname] = useState(pathname);
 
-  useEffect(() => {
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
     setOpen(false);
-  }, [pathname]);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -51,7 +55,7 @@ export function MobileNav({
       </div>
 
       {open ? (
-        <div className="fixed inset-0 top-[57px] z-40 flex">
+        <div className="fixed inset-0 top-14.25 z-40 flex">
           <button
             type="button"
             className="absolute inset-0 bg-black/40"
@@ -64,7 +68,7 @@ export function MobileNav({
               <p className="text-xs text-muted-foreground">{roleLabel}</p>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto">
-              <SidebarNav />
+              <SidebarNav badges={badges} />
             </div>
             <div className="mt-3 flex items-center justify-between border-t pt-3">
               <ThemeToggle />

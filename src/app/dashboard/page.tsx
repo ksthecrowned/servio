@@ -34,7 +34,7 @@ export default async function DashboardOverviewPage() {
         .from("orders")
         .select("id", { count: "exact", head: true })
         .eq("restaurant_id", restaurant.restaurantId)
-        .in("status", ["pending", "accepted", "preparing"]),
+        .in("status", ["awaiting_waiter", "pending", "accepted", "preparing"]),
       supabase
         .from("restaurant_tables")
         .select("id, branches!inner(restaurant_id)", { count: "exact", head: true })

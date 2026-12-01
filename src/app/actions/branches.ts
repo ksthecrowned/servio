@@ -12,6 +12,7 @@ const FIELDS = ["name", "address"] as const;
 
 export type BranchActionState = {
   error: string | null;
+  savedAt?: number;
   values?: FormValues<(typeof FIELDS)[number]>;
 };
 
@@ -77,7 +78,7 @@ export async function addBranch(
   }
 
   revalidateBranchPaths();
-  return { error: null };
+  return { error: null, savedAt: Date.now() };
 }
 
 export async function renameBranch(
@@ -114,7 +115,7 @@ export async function renameBranch(
   }
 
   revalidateBranchPaths();
-  return { error: null };
+  return { error: null, savedAt: Date.now() };
 }
 
 export async function setBranchActive(

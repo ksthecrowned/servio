@@ -14,11 +14,29 @@ import {
 import { updateReservationStatusStaff } from "@/app/actions/reservations";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { AwaitingOrderCard } from "@/components/staff/awaiting-order-card";
 import { ReadyOrderCard } from "@/components/staff/ready-order-card";
 import { StaffOrderSheet } from "@/components/staff/staff-order-sheet";
 import { Card, CardContent } from "@/components/ui/card";
 import { isRequestLate, requestAge, requestDetail, requestTitle } from "@/lib/request-status";
 import type { FloorRequest, FloorTable, WaiterFloor } from "@/lib/waiter-floor";
+
+export type AwaitingOrder = {
+  id: string;
+  order_number: number;
+  total_amount: number;
+  tableLabel: string | null;
+  note: string | null;
+  order_items: {
+    id: string;
+    item_name: string;
+    variant_name: string | null;
+    quantity: number;
+    unit_price: number;
+    special_instructions: string | null;
+    addon_selection: { name?: string; price?: number }[] | null;
+  }[];
+};
 
 export type WaiterColleague = { id: string; name: string };
 
@@ -61,17 +79,35 @@ export function WaiterBoard({
   floor,
   colleagues,
   reservations = [],
+  awaitingOrders = [],
 }: {
   staffId: string;
   floor: WaiterFloor;
   colleagues: WaiterColleague[];
   reservations?: WaiterReservation[];
+  awaitingOrders?: AwaitingOrder[];
 }) {
   const hasMyTables = floor.tables.some((table) => table.mine);
   const [orderSheetTable, setOrderSheetTable] = useState<{ id: string; label: string } | null>(null);
 
   return (
     <div className="flex flex-col gap-8">
+      <section className="flex flex-col gap-3">
+        <h2 className="font-medium">
+          À confirmer{awaitingOrders.length > 0 ? ` (${awaitingOrders.length})` : ""}
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {awaitingOrders.map((order) => (
+            <AwaitingOrderCard key={order.id} order={order} />
+          ))}
+        </div>
+        {awaitingOrders.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Aucune commande client en attente de validation.
+          </p>
+        ) : null}
+      </section>
+
       <section className="flex flex-col gap-3">
         <h2 className="font-medium">Salle</h2>
         <p className="text-sm text-muted-foreground">

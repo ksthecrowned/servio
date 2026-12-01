@@ -2,12 +2,12 @@ import Link from "next/link";
 
 import { formatCurrency } from "@/lib/currency";
 import { removeDailySpecial } from "@/app/actions/daily-specials";
-import { AddCategoryForm } from "@/components/dashboard/add-category-form";
 import { AddDailySpecialForm } from "@/components/dashboard/add-daily-special-form";
-import { AddItemForm } from "@/components/dashboard/add-item-form";
+import { CategoryActions } from "@/components/dashboard/category-actions";
+import { DeleteMenuItemButton } from "@/components/dashboard/delete-menu-item-button";
 import { EditMenuItemDialog } from "@/components/dashboard/edit-menu-item-dialog";
 import { ItemModifiersDialog } from "@/components/dashboard/item-modifiers-dialog";
-import { DeleteMenuItemButton } from "@/components/dashboard/delete-menu-item-button";
+import { MenuAddDialogs } from "@/components/dashboard/menu-add-dialogs";
 import { MenuAvailabilityToggle } from "@/components/dashboard/menu-availability-toggle";
 import { NoBranchCallout } from "@/components/dashboard/no-branch-callout";
 import { Badge } from "@/components/ui/badge";
@@ -67,11 +67,17 @@ export default async function MenuPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Menu</h1>
-        <p className="text-muted-foreground">
-          Gérez vos catégories, vos plats, leurs prix, photos et disponibilité.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold">Menu</h1>
+          <p className="text-muted-foreground">
+            Gérez vos catégories, vos plats, leurs prix, photos et disponibilité.
+          </p>
+        </div>
+        <MenuAddDialogs
+          categories={categoryOptions}
+          restaurantId={restaurant.restaurantId}
+        />
       </div>
 
       <Card>
@@ -133,35 +139,16 @@ export default async function MenuPage() {
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Ajouter une catégorie</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <AddCategoryForm />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Ajouter un élément</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {categoryOptions.length > 0 ? (
-              <AddItemForm categories={categoryOptions} restaurantId={restaurant.restaurantId} />
-            ) : (
-              <p className="text-sm text-muted-foreground">Créez d’abord une catégorie.</p>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
       <div className="flex flex-col gap-4">
         {categoriesWithAllergens.map((category) => (
           <Card key={category.id}>
-            <CardHeader className="border-b">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b space-y-0">
               <CardTitle className="text-base">{category.name}</CardTitle>
+              <CategoryActions
+                categoryId={category.id}
+                categoryName={category.name}
+                itemCount={category.menu_items.length}
+              />
             </CardHeader>
             <CardContent className="p-0">
               {category.menu_items.length === 0 && (
@@ -259,8 +246,8 @@ export default async function MenuPage() {
                 </p>
               </div>
               <ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
-                <li>Ajoutez une catégorie ci-dessus (ex. Entrées, Plats).</li>
-                <li>Ajoutez votre premier plat avec photo et prix.</li>
+                <li>Ajoutez une catégorie via « + Catégorie » (ex. Entrées, Plats).</li>
+                <li>Ajoutez votre premier plat via « + Plat ».</li>
                 <li>
                   Générez les QR dans{" "}
                   <Link href="/dashboard/qr" className="underline underline-offset-4">

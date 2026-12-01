@@ -15,14 +15,21 @@ import type { Enums } from "@/lib/supabase/types";
 const FILTERS: { value: string; label: string }[] = [
   { value: "all", label: "Toutes" },
   { value: "open", label: "En cours" },
-  { value: "pending", label: "En attente" },
+  { value: "awaiting_waiter", label: "À confirmer" },
+  { value: "pending", label: "En cuisine" },
   { value: "preparing", label: "Préparation" },
   { value: "ready", label: "Prêtes" },
   { value: "completed", label: "Terminées" },
   { value: "cancelled", label: "Annulées" },
 ];
 
-const OPEN_STATUSES = ["pending", "accepted", "preparing", "ready"] as const;
+const OPEN_STATUSES = [
+  "awaiting_waiter",
+  "pending",
+  "accepted",
+  "preparing",
+  "ready",
+] as const;
 
 function formatTime(iso: string) {
   return new Date(iso).toLocaleString("fr-FR", {

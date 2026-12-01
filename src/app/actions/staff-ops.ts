@@ -87,6 +87,182 @@ export async function markOrderServed(orderId: string) {
 }
 
 /**
+ * Waiter confirms a guest QR order → kitchen (`pending`).
+ */
+export async function confirmGuestOrder(orderId: string): Promise<{ error: string | null }> {
+  const session = await requireStaffSession("waiter");
+  const admin = createAdminClient();
+
+  const { data: order } = await admin
+    .from("orders")
+    .select("id, status, branch_id")
+    .eq("id", orderId)
+    .eq("restaurant_id", session.restaurantId)
+    .eq("status", "awaiting_waiter")
+    .maybeSingle();
+
+  if (!order) return { error: "Commande introuvable ou déjà traitée." };
+  if (session.branchId && order.branch_id !== session.branchId) {
+    return { error: "Cette commande n’est pas sur votre salle." };
+  }
+
+  const { error } = await admin.from("orders").update({ status: "pending" }).eq("id", orderId);
+  if (error) return { error: userFacingError(error, "Impossible de confirmer la commande.") };
+
+  await admin.from("order_status_history").insert({
+    order_id: orderId,
+    status: "pending",
+    changed_by_staff_id: session.staffId,
+  });
+
+  revalidatePath("/staff/waiter");
+  revalidatePath("/staff/kitchen");
+  revalidatePath("/dashboard/orders");
+  return { error: null };
+}
+
+/** Waiter refuses a guest order still awaiting confirmation. */
+export async function refuseGuestOrder(
+  orderId: string,
+  reason?: string,
+): Promise<{ error: string | null }> {
+  const session = await requireStaffSession("waiter");
+  const admin = createAdminClient();
+
+  const { data: order } = await admin
+    .from("orders")
+    .select("id, status, branch_id, restaurant_id")
+    .eq("id", orderId)
+    .eq("restaurant_id", session.restaurantId)
+    .eq("status", "awaiting_waiter")
+    .maybeSingle();
+
+  if (!order) return { error: "Commande introuvable ou déjà traitée." };
+  if (session.branchId && order.branch_id !== session.branchId) {
+    return { error: "Cette commande n’est pas sur votre salle." };
+  }
+
+  const { error } = await admin.rpc("cancel_order", {
+    p_order_id: orderId,
+    p_restaurant_id: order.restaurant_id,
+    p_reason: reason?.trim() || "Refusée par le serveur",
+    p_staff_id: session.staffId,
+    p_only_pending: false,
+  });
+
+  if (error) return { error: userFacingError(error, "Impossible de refuser la commande.") };
+
+  revalidatePath("/staff/waiter");
+  revalidatePath("/dashboard/orders");
+  return { error: null };
+}
+
+export type AwaitingOrderLineEdit = {
+  id: string;
+  quantity: number;
+  specialInstructions: string;
+};
+
+/** Adjust quantities / notes on a guest order before confirming to kitchen. */
+export async function updateAwaitingOrderLines(
+  orderId: string,
+  lines: AwaitingOrderLineEdit[],
+): Promise<{ error: string | null }> {
+  const session = await requireStaffSession("waiter");
+  const admin = createAdminClient();
+
+  const { data: order } = await admin
+    .from("orders")
+    .select("id, status, branch_id, discount_amount, tax_amount, service_charge_amount")
+    .eq("id", orderId)
+    .eq("restaurant_id", session.restaurantId)
+    .eq("status", "awaiting_waiter")
+    .maybeSingle();
+
+  if (!order) return { error: "Commande introuvable ou déjà traitée." };
+  if (session.branchId && order.branch_id !== session.branchId) {
+    return { error: "Cette commande n’est pas sur votre salle." };
+  }
+
+  const { data: existing } = await admin
+    .from("order_items")
+    .select("id, unit_price, addon_selection")
+    .eq("order_id", orderId);
+
+  if (!existing?.length) return { error: "Aucun article sur cette commande." };
+
+  const byId = new Map(existing.map((row) => [row.id, row]));
+  let subtotal = 0;
+
+  for (const line of lines) {
+    const row = byId.get(line.id);
+    if (!row) return { error: "Article introuvable." };
+    const qty = Math.floor(Number(line.quantity));
+    if (!Number.isFinite(qty) || qty < 0 || qty > 50) {
+      return { error: "Quantité invalide." };
+    }
+
+    if (qty === 0) {
+      const { error } = await admin.from("order_items").delete().eq("id", line.id);
+      if (error) return { error: userFacingError(error, "Impossible de retirer l’article.") };
+      continue;
+    }
+
+    const addons = (row.addon_selection ?? []) as { price?: number }[];
+    const addonTotal = addons.reduce((sum, addon) => sum + Number(addon.price ?? 0), 0);
+    subtotal += (Number(row.unit_price) + addonTotal) * qty;
+
+    const { error } = await admin
+      .from("order_items")
+      .update({
+        quantity: qty,
+        special_instructions: line.specialInstructions.trim().slice(0, 300) || null,
+      })
+      .eq("id", line.id);
+    if (error) return { error: userFacingError(error, "Impossible de mettre à jour l’article.") };
+  }
+
+  const remaining = await admin.from("order_items").select("id").eq("order_id", orderId);
+  if (!remaining.data?.length) {
+    return { error: "Il doit rester au moins un article. Refusez la commande sinon." };
+  }
+
+  // Re-sum in case some lines were omitted from the payload.
+  const { data: refreshed } = await admin
+    .from("order_items")
+    .select("unit_price, quantity, addon_selection")
+    .eq("order_id", orderId);
+
+  subtotal = 0;
+  for (const row of refreshed ?? []) {
+    const addons = (row.addon_selection ?? []) as { price?: number }[];
+    const addonTotal = addons.reduce((sum, addon) => sum + Number(addon.price ?? 0), 0);
+    subtotal += (Number(row.unit_price) + addonTotal) * row.quantity;
+  }
+
+  subtotal = Math.round(subtotal * 100) / 100;
+  const discount = Number(order.discount_amount) || 0;
+  const tax = Number(order.tax_amount) || 0;
+  const service = Number(order.service_charge_amount) || 0;
+  const total = Math.max(0, subtotal - discount) + tax + service;
+
+  const { error: orderError } = await admin
+    .from("orders")
+    .update({
+      subtotal,
+      total_amount: Math.round(total * 100) / 100,
+    })
+    .eq("id", orderId);
+
+  if (orderError) {
+    return { error: userFacingError(orderError, "Impossible de recalculer le total.") };
+  }
+
+  revalidatePath("/staff/waiter");
+  return { error: null };
+}
+
+/**
  * Waiter marks a paid table as cleared: "À débarrasser" → "Libre".
  *
  * Only a table that is still waiting to be cleared changes: if guests have

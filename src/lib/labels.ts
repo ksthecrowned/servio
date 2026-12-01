@@ -6,7 +6,8 @@ import type { Enums } from "@/lib/supabase/types";
  */
 
 export const ORDER_STATUS_LABEL: Record<Enums<"order_status">, string> = {
-  pending: "En attente",
+  awaiting_waiter: "À confirmer",
+  pending: "En cuisine",
   accepted: "Acceptée",
   preparing: "En préparation",
   ready: "Prête",

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { AnalyticsExportButton } from "@/components/dashboard/analytics-export-button";
 import { RevenueSparkline } from "@/components/dashboard/revenue-sparkline";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/currency";
@@ -186,11 +187,28 @@ export default async function AnalyticsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Statistiques</h1>
-        <p className="text-muted-foreground">
-          {restaurant.restaurantName} · source : jusqu’à 1 000 dernières commandes
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold">Statistiques</h1>
+          <p className="text-muted-foreground">
+            {restaurant.restaurantName} · source : jusqu’à 1 000 dernières commandes
+          </p>
+        </div>
+        <AnalyticsExportButton
+          filename={`servio-stats-${period}-${restaurant.restaurantSlug}.csv`}
+          rows={[
+            ["metric", "value"],
+            ["periode", periodLabel],
+            ["chiffre_affaires", String(periodRevenue)],
+            ["commandes_total", String(rowsPeriod.length)],
+            ["commandes_terminees", String(statusCount("completed"))],
+            ["commandes_annulees", String(statusCount("cancelled"))],
+            ["clients_premiere", String(firstTime)],
+            ["clients_fideles", String(returning)],
+            ["reductions_accordees", String(discountGiven)],
+            ...ranked.slice(0, 10).map(([name, qty]) => [`plat:${name}`, String(qty)]),
+          ]}
+        />
       </div>
 
       <div

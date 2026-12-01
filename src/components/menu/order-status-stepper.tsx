@@ -1,9 +1,9 @@
 import { cn } from "@/lib/utils";
 
-/** Three guest-facing steps (§8): pending+accepted → preparing → ready/served. */
+/** Guest-facing steps: waiter confirm → kitchen → ready/served. */
 const STEPS = [
-  { id: "waiting", label: "En attente", statuses: ["pending", "accepted"] },
-  { id: "preparing", label: "En prépa.", statuses: ["preparing"] },
+  { id: "waiter", label: "Serveur", statuses: ["awaiting_waiter"] },
+  { id: "waiting", label: "Cuisine", statuses: ["pending", "accepted", "preparing"] },
   { id: "ready", label: "Prête", statuses: ["ready", "served", "completed"] },
 ] as const;
 

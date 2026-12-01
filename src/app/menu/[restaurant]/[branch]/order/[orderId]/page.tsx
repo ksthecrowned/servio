@@ -77,7 +77,7 @@ export default async function OrderTrackingPage(
         ) : null}
       </div>
 
-      {order.status === "pending" ? (
+      {order.status === "awaiting_waiter" ? (
         <GuestCancelOrder orderId={order.id} restaurantSlug={restaurantSlug} branchSlug={branchSlug} />
       ) : null}
 

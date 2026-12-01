@@ -13,7 +13,7 @@ export function AddBranchForm() {
 
   return (
     <form action={formAction} className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-      <div className="flex min-w-[12rem] flex-1 flex-col gap-1.5">
+      <div className="flex min-w-48 flex-1 flex-col gap-1.5">
         <Label htmlFor="branch-name">Nom</Label>
         <Input
           id="branch-name"
@@ -23,7 +23,7 @@ export function AddBranchForm() {
           defaultValue={values?.name ?? ""}
         />
       </div>
-      <div className="flex min-w-[12rem] flex-1 flex-col gap-1.5">
+      <div className="flex min-w-48 flex-1 flex-col gap-1.5">
         <Label htmlFor="branch-address">Adresse (optionnel)</Label>
         <Input
           id="branch-address"

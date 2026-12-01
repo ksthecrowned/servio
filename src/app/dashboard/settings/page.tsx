@@ -1,5 +1,6 @@
 import { AddBranchForm } from "@/components/dashboard/add-branch-form";
 import { BranchActiveToggle } from "@/components/dashboard/branch-active-toggle";
+import { EditBranchDialog } from "@/components/dashboard/edit-branch-dialog";
 import { RestaurantSettingsForm } from "@/components/dashboard/restaurant-settings-form";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -72,7 +73,10 @@ export default async function SettingsPage() {
                     {branch.address ? ` · ${branch.address}` : ""}
                   </p>
                 </div>
-                <BranchActiveToggle branchId={branch.id} isActive={branch.is_active} />
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <EditBranchDialog branch={branch} />
+                  <BranchActiveToggle branchId={branch.id} isActive={branch.is_active} />
+                </div>
               </div>
             ))}
             {(!branches || branches.length === 0) && (

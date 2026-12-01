@@ -67,6 +67,56 @@ export async function addMenuCategory(
   return { error: null };
 }
 
+export async function renameMenuCategory(
+  categoryId: string,
+  _prevState: MenuActionState,
+  formData: FormData,
+): Promise<MenuActionState> {
+  const name = String(formData.get("name") ?? "").trim();
+  const values = formValues(formData, ["name"]);
+  if (!name) return { error: "Indiquez le nom de la catégorie.", values };
+
+  const restaurant = await requireCurrentRestaurant();
+  const supabase = await createClient();
+
+  const { error } = await supabase
+    .from("menu_categories")
+    .update({ name })
+    .eq("id", categoryId)
+    .eq("restaurant_id", restaurant.restaurantId);
+
+  if (error) return { error: userFacingError(error, "Impossible de renommer la catégorie."), values };
+
+  revalidatePath("/dashboard/menu");
+  return { error: null, savedAt: Date.now() };
+}
+
+export async function deleteMenuCategory(categoryId: string): Promise<{ error: string | null }> {
+  const restaurant = await requireCurrentRestaurant();
+  const supabase = await createClient();
+
+  const { count } = await supabase
+    .from("menu_items")
+    .select("id", { count: "exact", head: true })
+    .eq("category_id", categoryId)
+    .eq("restaurant_id", restaurant.restaurantId);
+
+  if ((count ?? 0) > 0) {
+    return { error: "Videz d’abord la catégorie (supprimez ou déplacez ses plats)." };
+  }
+
+  const { error } = await supabase
+    .from("menu_categories")
+    .delete()
+    .eq("id", categoryId)
+    .eq("restaurant_id", restaurant.restaurantId);
+
+  if (error) return { error: userFacingError(error, "Impossible de supprimer la catégorie.") };
+
+  revalidatePath("/dashboard/menu");
+  return { error: null };
+}
+
 export async function addMenuItem(
   _prevState: MenuActionState,
   formData: FormData,

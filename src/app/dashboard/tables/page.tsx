@@ -1,6 +1,7 @@
 import { AutoRefresh } from "@/components/auto-refresh";
 import { AddTableForm } from "@/components/dashboard/add-table-form";
 import { NoBranchCallout } from "@/components/dashboard/no-branch-callout";
+import { TableActions } from "@/components/dashboard/table-actions";
 import { TableWaiterSelect } from "@/components/dashboard/table-waiter-select";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -122,6 +123,7 @@ export default async function TablesPage() {
                   (waiter) => waiter.branch_id === null || waiter.branch_id === table.branch_id,
                 )}
               />
+              <TableActions tableId={table.id} label={table.label} />
             </CardContent>
           </Card>
         ))}

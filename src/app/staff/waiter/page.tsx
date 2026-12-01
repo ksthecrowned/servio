@@ -35,6 +35,7 @@ export default async function WaiterPage() {
     { data: tables },
     { data: requests },
     { data: readyOrders },
+    { data: awaitingOrders },
     { data: waiters },
     { data: rawSessions },
     { data: rawBriefings },
@@ -56,6 +57,17 @@ export default async function WaiterPage() {
       .in("branch_id", scope)
       .eq("status", "ready")
       .order("updated_at"),
+    admin
+      .from("orders")
+      .select(
+        `id, order_number, total_amount,
+         table_sessions!orders_table_session_id_fkey(table_id, restaurant_tables!table_sessions_table_id_fkey(label, assigned_staff_id)),
+         order_items(id, item_name, variant_name, quantity, unit_price, special_instructions, addon_selection)`,
+      )
+      .eq("restaurant_id", session.restaurantId)
+      .in("branch_id", scope)
+      .eq("status", "awaiting_waiter")
+      .order("created_at"),
     admin
       .from("staff")
       .select("id, name")
@@ -128,6 +140,51 @@ export default async function WaiterPage() {
     status: r.status,
   }));
 
+  const awaiting = (awaitingOrders ?? []).map((order) => {
+    const sessionRow = order.table_sessions as unknown as {
+      table_id: string | null;
+      restaurant_tables: { label: string; assigned_staff_id: string | null } | null;
+    } | null;
+    const table = sessionRow?.restaurant_tables;
+    const mine =
+      !table?.assigned_staff_id || table.assigned_staff_id === session.staffId;
+    return {
+      id: order.id,
+      order_number: order.order_number,
+      total_amount: order.total_amount,
+      tableLabel: table?.label ?? null,
+      mine,
+      note:
+        table?.assigned_staff_id && table.assigned_staff_id !== session.staffId
+          ? "Table d’un collègue"
+          : null,
+      order_items: order.order_items.map((item) => ({
+        id: item.id,
+        item_name: item.item_name,
+        variant_name: item.variant_name,
+        quantity: item.quantity,
+        unit_price: item.unit_price,
+        special_instructions: item.special_instructions,
+        addon_selection: (item.addon_selection ?? []) as { name?: string; price?: number }[],
+      })),
+    };
+  });
+
+  const awaitingAlerts = awaiting
+    .filter((order) => order.mine)
+    .map((order) => ({
+      key: `awaiting:${order.id}`,
+      kind: "new_order" as const,
+      title: `Commande à confirmer — ${
+        order.tableLabel
+          ? /^table\b/i.test(order.tableLabel)
+            ? order.tableLabel
+            : `Table ${order.tableLabel}`
+          : `n° ${order.order_number}`
+      }`,
+      body: order.order_items.map((item) => `${item.item_name} × ${item.quantity}`).join(", "),
+    }));
+
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 bg-muted/20 p-4 sm:p-6">
       <AutoRefresh intervalMs={4000} />
@@ -143,12 +200,17 @@ export default async function WaiterPage() {
         </form>
       </div>
       <BriefingBanner briefings={briefings} />
-      <StaffAlerts staffId={session.staffId} alerts={floor.alerts} screenName="Service" />
+      <StaffAlerts
+        staffId={session.staffId}
+        alerts={[...awaitingAlerts, ...floor.alerts]}
+        screenName="Service"
+      />
       <WaiterBoard
         staffId={session.staffId}
         floor={floor}
         colleagues={(waiters ?? []).filter((waiter) => waiter.id !== session.staffId)}
         reservations={reservations}
+        awaitingOrders={awaiting}
       />
     </div>
   );

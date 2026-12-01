@@ -22,38 +22,43 @@ const NAV_GROUPS = [
   {
     label: "Service",
     items: [
-      { href: "/dashboard", label: "Vue d’ensemble", icon: LayoutDashboard },
-      { href: "/dashboard/orders", label: "Commandes", icon: ClipboardList },
-      { href: "/dashboard/reservations", label: "Réservations", icon: CalendarDays },
-      { href: "/dashboard/tables", label: "Tables", icon: Table2 },
+      { href: "/dashboard", label: "Vue d’ensemble", icon: LayoutDashboard, badgeKey: null },
+      { href: "/dashboard/orders", label: "Commandes", icon: ClipboardList, badgeKey: "orders" as const },
+      { href: "/dashboard/reservations", label: "Réservations", icon: CalendarDays, badgeKey: null },
+      { href: "/dashboard/tables", label: "Tables", icon: Table2, badgeKey: "tables" as const },
     ],
   },
   {
     label: "Catalogue",
     items: [
-      { href: "/dashboard/menu", label: "Menu", icon: UtensilsCrossed },
-      { href: "/dashboard/offers", label: "Offres", icon: Tag },
-      { href: "/dashboard/qr", label: "QR codes", icon: QrCode },
+      { href: "/dashboard/menu", label: "Menu", icon: UtensilsCrossed, badgeKey: null },
+      { href: "/dashboard/offers", label: "Offres", icon: Tag, badgeKey: null },
+      { href: "/dashboard/qr", label: "QR codes", icon: QrCode, badgeKey: null },
     ],
   },
   {
     label: "Équipe",
-    items: [{ href: "/dashboard/staff", label: "Personnel", icon: Users }],
+    items: [{ href: "/dashboard/staff", label: "Personnel", icon: Users, badgeKey: null }],
   },
   {
     label: "Insights",
-    items: [{ href: "/dashboard/analytics", label: "Statistiques", icon: BarChart3 }],
+    items: [{ href: "/dashboard/analytics", label: "Statistiques", icon: BarChart3, badgeKey: null }],
   },
   {
     label: "Config",
     items: [
-      { href: "/dashboard/branding", label: "Apparence", icon: Palette },
-      { href: "/dashboard/settings", label: "Paramètres", icon: Settings },
+      { href: "/dashboard/branding", label: "Apparence", icon: Palette, badgeKey: null },
+      { href: "/dashboard/settings", label: "Paramètres", icon: Settings, badgeKey: null },
     ],
   },
 ] as const;
 
-export function SidebarNav() {
+export type NavBadges = {
+  orders?: number;
+  tables?: number;
+};
+
+export function SidebarNav({ badges }: { badges?: NavBadges }) {
   const pathname = usePathname();
 
   return (
@@ -63,8 +68,9 @@ export function SidebarNav() {
           <p className="px-3 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
             {group.label}
           </p>
-          {group.items.map(({ href, label, icon: Icon }) => {
+          {group.items.map(({ href, label, icon: Icon, badgeKey }) => {
             const isActive = href === "/dashboard" ? pathname === href : pathname.startsWith(href);
+            const count = badgeKey && badges ? badges[badgeKey] : undefined;
 
             return (
               <Link
@@ -78,7 +84,12 @@ export function SidebarNav() {
                 )}
               >
                 <Icon className="size-4" />
-                {label}
+                <span className="flex-1">{label}</span>
+                {typeof count === "number" && count > 0 ? (
+                  <span className="rounded-full bg-brand/15 px-1.5 py-0.5 text-[10px] font-semibold text-brand">
+                    {count > 99 ? "99+" : count}
+                  </span>
+                ) : null}
               </Link>
             );
           })}

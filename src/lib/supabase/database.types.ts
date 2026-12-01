@@ -2071,6 +2071,7 @@ export type Database = {
         | "order_ready";
       offer_type: "percentage" | "flat" | "bogo" | "combo" | "happy_hour";
       order_status:
+        | "awaiting_waiter"
         | "pending"
         | "accepted"
         | "preparing"
@@ -2219,6 +2220,7 @@ export const Constants = {
       ],
       offer_type: ["percentage", "flat", "bogo", "combo", "happy_hour"],
       order_status: [
+        "awaiting_waiter",
         "pending",
         "accepted",
         "preparing",
