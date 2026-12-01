@@ -213,6 +213,31 @@ export async function toggleMenuItemAvailability(
   return { error: null };
 }
 
+export async function deleteMenuItem(itemId: string): Promise<{ error: string | null }> {
+  const restaurant = await requireCurrentRestaurant();
+  const supabase = await createClient();
+
+  const { error } = await supabase
+    .from("menu_items")
+    .delete()
+    .eq("id", itemId)
+    .eq("restaurant_id", restaurant.restaurantId);
+
+  if (error) {
+    // order_items.item_id is ON DELETE RESTRICT once the dish has been ordered.
+    if (error.code === "23503") {
+      return {
+        error:
+          "Ce plat a déjà été commandé. Masquez-le (Indisponible) plutôt que de le supprimer.",
+      };
+    }
+    return { error: userFacingError(error, "Impossible de supprimer le plat.") };
+  }
+
+  revalidatePath("/dashboard/menu");
+  return { error: null };
+}
+
 async function assertOwnedItem(itemId: string) {
   const restaurant = await requireCurrentRestaurant();
   const supabase = await createClient();

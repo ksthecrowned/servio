@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { formatCurrency } from "@/lib/currency";
 import { removeDailySpecial } from "@/app/actions/daily-specials";
 import { AddCategoryForm } from "@/components/dashboard/add-category-form";
@@ -5,6 +7,7 @@ import { AddDailySpecialForm } from "@/components/dashboard/add-daily-special-fo
 import { AddItemForm } from "@/components/dashboard/add-item-form";
 import { EditMenuItemDialog } from "@/components/dashboard/edit-menu-item-dialog";
 import { ItemModifiersDialog } from "@/components/dashboard/item-modifiers-dialog";
+import { DeleteMenuItemButton } from "@/components/dashboard/delete-menu-item-button";
 import { MenuAvailabilityToggle } from "@/components/dashboard/menu-availability-toggle";
 import { NoBranchCallout } from "@/components/dashboard/no-branch-callout";
 import { Badge } from "@/components/ui/badge";
@@ -237,6 +240,7 @@ export default async function MenuPage() {
                       categories={categoryOptions}
                       restaurantId={restaurant.restaurantId}
                     />
+                    <DeleteMenuItemButton itemId={item.id} itemName={item.name} />
                   </div>
                 </div>
               ))}
@@ -245,7 +249,28 @@ export default async function MenuPage() {
         ))}
 
         {categoriesWithAllergens.length === 0 && (
-          <p className="text-sm text-muted-foreground">Aucune catégorie pour le moment.</p>
+          <Card>
+            <CardContent className="flex flex-col gap-4 py-8">
+              <div>
+                <p className="font-medium">Votre menu est vide</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  En trois étapes : créez une catégorie, ajoutez un plat, puis imprimez les QR des
+                  tables.
+                </p>
+              </div>
+              <ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
+                <li>Ajoutez une catégorie ci-dessus (ex. Entrées, Plats).</li>
+                <li>Ajoutez votre premier plat avec photo et prix.</li>
+                <li>
+                  Générez les QR dans{" "}
+                  <Link href="/dashboard/qr" className="underline underline-offset-4">
+                    QR codes
+                  </Link>
+                  .
+                </li>
+              </ol>
+            </CardContent>
+          </Card>
         )}
       </div>
     </div>

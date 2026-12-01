@@ -112,3 +112,51 @@ export async function setStaffActive(staffId: string, isActive: boolean): Promis
   revalidatePath("/dashboard/staff");
   return { error: null };
 }
+
+export async function resetStaffPin(
+  staffId: string,
+  formData: FormData,
+): Promise<{ error: string | null }> {
+  const pin = String(formData.get("pin") ?? "");
+  if (!/^\d{4}$/.test(pin)) {
+    return { error: "Le PIN doit comporter exactement 4 chiffres." };
+  }
+
+  const restaurant = await requireCurrentRestaurant();
+  const supabase = await createClient();
+
+  const { data: target } = await supabase
+    .from("staff")
+    .select("id, role, is_active")
+    .eq("id", staffId)
+    .eq("restaurant_id", restaurant.restaurantId)
+    .maybeSingle();
+
+  if (!target) return { error: "Membre introuvable." };
+
+  const { data: sameRole } = await supabase
+    .from("staff")
+    .select("id, name, pin_hash")
+    .eq("restaurant_id", restaurant.restaurantId)
+    .eq("role", target.role)
+    .eq("is_active", true)
+    .neq("id", staffId);
+
+  const clash = (sameRole ?? []).find((member) => verifyPin(pin, member.pin_hash));
+  if (clash) {
+    return {
+      error: `${clash.name} utilise déjà ce PIN pour le rôle ${ROLE_LABEL[target.role]}. Choisissez-en un autre.`,
+    };
+  }
+
+  const { error } = await supabase
+    .from("staff")
+    .update({ pin_hash: hashPin(pin) })
+    .eq("id", staffId)
+    .eq("restaurant_id", restaurant.restaurantId);
+
+  if (error) return { error: userFacingError(error, "Impossible de réinitialiser le PIN.") };
+
+  revalidatePath("/dashboard/staff");
+  return { error: null };
+}

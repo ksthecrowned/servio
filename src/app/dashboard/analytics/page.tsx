@@ -1,7 +1,11 @@
+import Link from "next/link";
+
+import { RevenueSparkline } from "@/components/dashboard/revenue-sparkline";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/currency";
 import { requireCurrentRestaurant } from "@/lib/restaurant";
 import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
 
 type OrderRow = {
   status: string;
@@ -19,11 +23,63 @@ type CouponRow = {
   offers: { name: string } | null;
 };
 
+type PeriodKey = "today" | "7d" | "30d";
+
+const PERIODS: { value: PeriodKey; label: string }[] = [
+  { value: "today", label: "Aujourd’hui" },
+  { value: "7d", label: "7 jours" },
+  { value: "30d", label: "30 jours" },
+];
+
 function money(value: number | string) {
   return Number(value) || 0;
 }
 
-export default async function AnalyticsPage() {
+function startOfDay(date: Date) {
+  const next = new Date(date);
+  next.setHours(0, 0, 0, 0);
+  return next;
+}
+
+function periodWindow(period: PeriodKey, now = new Date()) {
+  const today = startOfDay(now);
+  if (period === "today") {
+    return { sinceMs: today.getTime(), days: 1, label: "aujourd’hui" };
+  }
+  if (period === "7d") {
+    return {
+      sinceMs: today.getTime() - 6 * 24 * 60 * 60 * 1000,
+      days: 7,
+      label: "7 derniers jours",
+    };
+  }
+  return {
+    sinceMs: today.getTime() - 29 * 24 * 60 * 60 * 1000,
+    days: 30,
+    label: "30 derniers jours",
+  };
+}
+
+function dailyRevenueSeries(billable: OrderRow[], days: number, today: Date) {
+  const series = Array.from({ length: days }, () => 0);
+  for (const order of billable) {
+    const created = startOfDay(new Date(order.created_at));
+    const diffDays = Math.round((today.getTime() - created.getTime()) / (24 * 60 * 60 * 1000));
+    if (diffDays < 0 || diffDays >= days) continue;
+    series[days - 1 - diffDays] += money(order.total_amount);
+  }
+  return series;
+}
+
+export default async function AnalyticsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ period?: string }>;
+}) {
+  const { period: rawPeriod } = await searchParams;
+  const period: PeriodKey =
+    rawPeriod === "today" || rawPeriod === "7d" || rawPeriod === "30d" ? rawPeriod : "7d";
+
   const restaurant = await requireCurrentRestaurant();
   const supabase = await createClient();
 
@@ -62,24 +118,23 @@ export default async function AnalyticsPage() {
 
   const rows = (orders ?? []) as OrderRow[];
   const billable = rows.filter((order) => order.status !== "cancelled");
-
   const now = new Date();
-  const startOfToday = new Date(now);
-  startOfToday.setHours(0, 0, 0, 0);
-  const todayMs = startOfToday.getTime();
-  const weekMs = todayMs - 6 * 24 * 60 * 60 * 1000;
-  const monthMs = todayMs - 29 * 24 * 60 * 60 * 1000;
+  const today = startOfDay(now);
+  const { sinceMs, days, label: periodLabel } = periodWindow(period, now);
 
-  function revenueSince(sinceMs: number) {
-    return billable
-      .filter((order) => new Date(order.created_at).getTime() >= sinceMs)
-      .reduce((sum, order) => sum + money(order.total_amount), 0);
-  }
+  const inPeriod = <T extends { created_at: string }>(list: T[]) =>
+    list.filter((row) => new Date(row.created_at).getTime() >= sinceMs);
 
-  const statusCount = (status: string) => rows.filter((order) => order.status === status).length;
+  const billablePeriod = inPeriod(billable);
+  const rowsPeriod = inPeriod(rows);
+  const periodRevenue = billablePeriod.reduce((sum, order) => sum + money(order.total_amount), 0);
+  const sparkValues = dailyRevenueSeries(billablePeriod, days, today);
+
+  const statusCount = (status: string) =>
+    rowsPeriod.filter((order) => order.status === status).length;
 
   const sold = new Map<string, number>();
-  for (const order of billable) {
+  for (const order of billablePeriod) {
     for (const item of order.order_items ?? []) {
       sold.set(item.item_name, (sold.get(item.item_name) ?? 0) + item.quantity);
     }
@@ -87,7 +142,7 @@ export default async function AnalyticsPage() {
   const ranked = [...sold.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 
   const ordersByCustomer = new Map<string, number>();
-  for (const order of rows) {
+  for (const order of rowsPeriod) {
     if (!order.customer_id) continue;
     ordersByCustomer.set(order.customer_id, (ordersByCustomer.get(order.customer_id) ?? 0) + 1);
   }
@@ -98,7 +153,7 @@ export default async function AnalyticsPage() {
     else firstTime += 1;
   }
 
-  const couponOrders = billable.filter((order) => order.coupon_id);
+  const couponOrders = billablePeriod.filter((order) => order.coupon_id);
   const discountGiven = couponOrders.reduce((sum, order) => sum + money(order.discount_amount), 0);
   const couponRevenue = couponOrders.reduce((sum, order) => sum + money(order.total_amount), 0);
   const couponRows = (coupons ?? []) as unknown as CouponRow[];
@@ -109,7 +164,8 @@ export default async function AnalyticsPage() {
     return nums.reduce((sum, n) => sum + n, 0) / nums.length;
   }
 
-  const feedback = feedbackRows ?? [];
+  const feedbackAll = feedbackRows ?? [];
+  const feedback = inPeriod(feedbackAll);
   const foodAvg = avg(feedback.map((f) => f.food_rating));
   const serviceAvg = avg(feedback.map((f) => f.service_rating));
   const experienceAvg = avg(feedback.map((f) => f.experience_rating));
@@ -126,28 +182,66 @@ export default async function AnalyticsPage() {
     return value == null ? "—" : value.toFixed(1).replace(".", ",");
   }
 
+  const emptySales = billablePeriod.length === 0;
+
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-semibold">Statistiques</h1>
         <p className="text-muted-foreground">
-          Chiffre d’affaires, commandes et plats de {restaurant.restaurantName}.
+          {restaurant.restaurantName} · source : jusqu’à 1 000 dernières commandes
         </p>
+      </div>
+
+      <div
+        role="tablist"
+        aria-label="Période"
+        className="flex flex-wrap gap-2"
+      >
+        {PERIODS.map((option) => {
+          const active = period === option.value;
+          return (
+            <Link
+              key={option.value}
+              role="tab"
+              aria-selected={active}
+              href={`/dashboard/analytics?period=${option.value}`}
+              className={cn(
+                "rounded-full border px-3 py-1.5 text-sm font-medium transition-colors",
+                active
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground",
+              )}
+            >
+              {option.label}
+            </Link>
+          );
+        })}
       </div>
 
       {ordersError ? (
         <p className="text-sm text-destructive">{ordersError.message}</p>
       ) : null}
 
+      {emptySales && !ordersError ? (
+        <p className="text-sm text-muted-foreground">
+          Pas encore de ventes sur {periodLabel} — les stats apparaîtront après les premières
+          commandes QR.
+        </p>
+      ) : null}
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Card>
+        <Card className="sm:col-span-2 lg:col-span-1">
           <CardHeader>
             <CardTitle className="text-base">Chiffre d’affaires</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            <Stat label="Aujourd’hui" value={formatCurrency(revenueSince(todayMs))} />
-            <Stat label="7 derniers jours" value={formatCurrency(revenueSince(weekMs))} />
-            <Stat label="30 derniers jours" value={formatCurrency(revenueSince(monthMs))} />
+            <p className="text-3xl font-semibold">{formatCurrency(periodRevenue)}</p>
+            <p className="text-xs text-muted-foreground">{periodLabel}</p>
+            <RevenueSparkline
+              values={sparkValues}
+              label={`Chiffre d’affaires par jour sur ${periodLabel}`}
+            />
           </CardContent>
         </Card>
 
@@ -156,7 +250,7 @@ export default async function AnalyticsPage() {
             <CardTitle className="text-base">Commandes</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            <Stat label="Total" value={String(rows.length)} />
+            <Stat label="Total période" value={String(rowsPeriod.length)} />
             <Stat label="Terminées" value={String(statusCount("completed"))} />
             <Stat label="Annulées" value={String(statusCount("cancelled"))} />
             <Stat label="En attente" value={String(statusCount("pending"))} />
@@ -169,7 +263,7 @@ export default async function AnalyticsPage() {
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {ranked.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Aucun plat vendu pour l’instant.</p>
+              <p className="text-sm text-muted-foreground">Aucun plat vendu sur cette période.</p>
             ) : (
               ranked.slice(0, 5).map(([name, quantity]) => (
                 <Stat key={name} label={name} value={String(quantity)} />
@@ -183,7 +277,7 @@ export default async function AnalyticsPage() {
             <CardTitle className="text-base">Clients</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            <Stat label="Enregistrés" value={String(customerCount ?? 0)} />
+            <Stat label="Enregistrés (total)" value={String(customerCount ?? 0)} />
             <Stat label="Première commande" value={String(firstTime)} />
             <Stat label="Clients fidèles" value={String(returning)} />
           </CardContent>
@@ -195,7 +289,7 @@ export default async function AnalyticsPage() {
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <Stat label="Réductions accordées" value={formatCurrency(discountGiven)} />
-            <Stat label="Chiffre d’affaires avec code promo" value={formatCurrency(couponRevenue)} />
+            <Stat label="CA avec code promo" value={formatCurrency(couponRevenue)} />
             {couponRows.length === 0 ? (
               <p className="text-sm text-muted-foreground">Aucun code promo pour l’instant.</p>
             ) : (
@@ -217,7 +311,7 @@ export default async function AnalyticsPage() {
           <CardContent className="flex flex-col gap-4">
             {feedback.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                Aucun avis pour l’instant. Les feedbacks post-paiement apparaîtront ici.
+                Aucun avis sur cette période. Les feedbacks post-paiement apparaîtront ici.
               </p>
             ) : (
               <>

@@ -4,6 +4,7 @@ import { AddStaffForm } from "@/components/dashboard/add-staff-form";
 import { NoBranchCallout } from "@/components/dashboard/no-branch-callout";
 import { StaffActiveToggle } from "@/components/dashboard/staff-active-toggle";
 import { StaffLoginCard } from "@/components/dashboard/staff-login-card";
+import { StaffResetPinDialog } from "@/components/dashboard/staff-reset-pin-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ROLE_LABEL } from "@/lib/labels";
@@ -81,9 +82,10 @@ export default async function StaffPage() {
                   {(member.branches as unknown as { name: string } | null)?.name}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-end gap-2">
                 <Badge variant="outline">{ROLE_LABEL[member.role]}</Badge>
                 {!member.is_active && <Badge variant="destructive">Désactivé</Badge>}
+                <StaffResetPinDialog staffId={member.id} staffName={member.name} />
                 <StaffActiveToggle staffId={member.id} isActive={member.is_active} />
               </div>
             </div>

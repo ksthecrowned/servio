@@ -23,6 +23,8 @@ export default async function BrandingPage() {
         .from("branches")
         .select("id, slug")
         .eq("restaurant_id", restaurant.restaurantId)
+        .eq("is_active", true)
+        .order("name")
         .limit(1)
         .maybeSingle(),
     ]);
@@ -40,6 +42,12 @@ export default async function BrandingPage() {
   // A running trial has Business-level features (PRD section 48).
   const canUsePremium = access.effectiveTier !== "starter";
 
+  const previewHref = branch
+    ? previewTable
+      ? `/menu/${restaurant.restaurantSlug}/${branch.slug}/${previewTable.id}`
+      : `/menu/${restaurant.restaurantSlug}/${branch.slug}`
+    : null;
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -49,9 +57,9 @@ export default async function BrandingPage() {
             Changez l’apparence de votre menu QR. Vos plats et vos prix restent exactement les mêmes.
           </p>
         </div>
-        {branch && previewTable ? (
+        {previewHref ? (
           <Link
-            href={`/menu/${restaurant.restaurantSlug}/${branch.slug}/${previewTable.id}`}
+            href={previewHref}
             target="_blank"
             className="text-sm underline underline-offset-4"
           >
