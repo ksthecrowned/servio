@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Store, Users, CreditCard, Receipt, Palette } from "lucide-react";
+import { LayoutDashboard, Store, Users, CreditCard, Receipt } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -12,7 +12,6 @@ const NAV_ITEMS = [
   { href: "/admin/users", label: "Utilisateurs", icon: Users },
   { href: "/admin/subscriptions", label: "Abonnements", icon: CreditCard },
   { href: "/admin/payments", label: "Paiements", icon: Receipt },
-  { href: "/admin/templates", label: "Modèles", icon: Palette },
 ];
 
 export function AdminSidebarNav() {

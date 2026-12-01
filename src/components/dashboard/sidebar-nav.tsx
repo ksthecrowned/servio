@@ -11,7 +11,6 @@ import {
   Users,
   BarChart3,
   QrCode,
-  Palette,
   Settings,
 } from "lucide-react";
 
@@ -44,10 +43,7 @@ const NAV_GROUPS = [
   },
   {
     label: "Config",
-    items: [
-      { href: "/dashboard/branding", label: "Apparence", icon: Palette, badgeKey: null },
-      { href: "/dashboard/settings", label: "Paramètres", icon: Settings, badgeKey: null },
-    ],
+    items: [{ href: "/dashboard/settings", label: "Paramètres", icon: Settings, badgeKey: null }],
   },
 ] as const;
 

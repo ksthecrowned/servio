@@ -19,9 +19,7 @@ product spec: [`docs/PRD.md`](docs/PRD.md).
 - 🧭 **Table assignment** — each table has a waiter; sound and browser alerts on staff screens
 - 🧾 **Cashier flow** — bill creation and cash payment recording
 - ↩️ **Order cancellation** — by the guest before the kitchen accepts it, by the kitchen or the owner with a reason
-- 🎨 **Templates & branding** — 11 menu templates, brand colour, custom fonts
 - 👥 **Role-based staff access** — waiter / kitchen / cashier PIN login
-- 🏷️ **Offers & promo codes** — percentage or flat discounts, redeemed at checkout
 - 🎁 **14-day free trial** with Business-level features for every new restaurant
 - 🛡️ **Multi-tenant by design** — Postgres Row Level Security isolates every restaurant's data
 - 📊 **Owner dashboard** — orders, tables, menu, staff, analytics, QR codes
@@ -64,7 +62,8 @@ applied in filename order:
 | `20260814000001_extensions_and_enums` | Extensions and enum types |
 | `20260814000002_core_schema` | Every table (restaurants, branches, menu, orders, staff, subscriptions, …) |
 | `20260814000003_rls_policies` | Row Level Security: restaurant-level isolation |
-| `20260814000004_seed_reference_data` | Subscription plans and menu templates |
+| `20260814000004_seed_reference_data` | Subscription plans (templates later dropped) |
+| `20261201160000_drop_templates_and_themes` | Drop `templates` and `restaurant_themes` |
 | `20260814000005_coupon_usage_function` | Coupon counter (superseded, dropped in `20261002000001`) |
 | `20260815000001_storage_buckets` | Image buckets + storage RLS (per-restaurant folders) |
 | `20260815000002_upi_payment` | Deprecated, kept for history |
@@ -175,7 +174,6 @@ Two separate authentication paths, matching the PRD:
 /dashboard/orders
 /dashboard/tables
 /dashboard/menu
-/dashboard/branding                        template, brand colour, font
 /dashboard/staff
 /dashboard/analytics
 /dashboard/qr
@@ -191,7 +189,6 @@ Two separate authentication paths, matching the PRD:
 /admin/users
 /admin/subscriptions
 /admin/payments
-/admin/templates
 
 /menu/[restaurant]/[branch]                general branch menu (entrance QR)
 /menu/[restaurant]/[branch]/[table]         table-scoped menu (table QR)
@@ -202,8 +199,8 @@ Two separate authentication paths, matching the PRD:
 
 Covers PRD **Phase 1 (Foundation)** in full, plus working slices of Phases
 2–4: real auth, restaurant/branch/table/menu/staff CRUD, QR code generation,
-image uploads, menu templates and branding, the full customer ordering loop
-(cart → coupon → order → live tracking), waiter-call requests, a functional
+image uploads (menu + logo/cover), the full customer ordering loop
+(cart → order → live tracking), waiter-call requests, a functional
 kitchen/waiter/cashier flow (including bill creation when a customer requests
 the check), and near-real-time updates throughout.
 
@@ -232,20 +229,9 @@ Storage RLS keys off the first path segment (`<restaurant_id>/…`), so one
 restaurant cannot overwrite another's images — verified against a real
 Postgres instance, including malformed paths.
 
-**Templates & branding** (`/dashboard/branding`, `src/lib/guest-theme.ts`,
-`src/app/menu/guest.css`): 11 seeded templates (3 free, 8 premium) change only
-presentation — surfaces, typography, rules, image shapes — never menu data,
-per PRD §32. The guest menu layout reads the restaurant's branding and sets
-`data-template` / `data-font` on the menu wrapper, plus the brand colour as
-`--primary` with a text colour picked for contrast; every guest page (menu,
-cart, order tracking) follows it.
-Premium templates are gated, in the form and in the server action: locked on
-Starter or once the trial has ended, open during the trial (PRD §48 gives
-trials Business-level features).
-
 **Subscription & trial** (`src/lib/subscription.ts`): every restaurant
 starts on a 14-day Business trial; the dashboard shows the days left. When it
-ends, Business features (premium templates) are locked. Billing itself is not
+ends, the restaurant falls back to Starter limits. Billing itself is not
 automated yet: once the restaurant has paid, a platform admin activates or
 renews a plan for 1–12 months in `/admin/subscriptions` (an early renewal
 extends from the current end date), extends a trial by 14 days, marks a

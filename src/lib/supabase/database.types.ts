@@ -1244,48 +1244,6 @@ export type Database = {
           },
         ];
       };
-      restaurant_themes: {
-        Row: {
-          font_family: string | null;
-          primary_color: string | null;
-          restaurant_id: string;
-          secondary_color: string | null;
-          template_id: string | null;
-          updated_at: string;
-        };
-        Insert: {
-          font_family?: string | null;
-          primary_color?: string | null;
-          restaurant_id: string;
-          secondary_color?: string | null;
-          template_id?: string | null;
-          updated_at?: string;
-        };
-        Update: {
-          font_family?: string | null;
-          primary_color?: string | null;
-          restaurant_id?: string;
-          secondary_color?: string | null;
-          template_id?: string | null;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "restaurant_themes_restaurant_id_fkey";
-            columns: ["restaurant_id"];
-            isOneToOne: true;
-            referencedRelation: "restaurants";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "restaurant_themes_template_id_fkey";
-            columns: ["template_id"];
-            isOneToOne: false;
-            referencedRelation: "templates";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       restaurants: {
         Row: {
           cover_image_url: string | null;
@@ -1655,30 +1613,6 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
-      };
-      templates: {
-        Row: {
-          id: string;
-          is_premium: boolean;
-          name: string;
-          preview_image_url: string | null;
-          slug: string;
-        };
-        Insert: {
-          id?: string;
-          is_premium?: boolean;
-          name: string;
-          preview_image_url?: string | null;
-          slug: string;
-        };
-        Update: {
-          id?: string;
-          is_premium?: boolean;
-          name?: string;
-          preview_image_url?: string | null;
-          slug?: string;
-        };
-        Relationships: [];
       };
       transactions: {
         Row: {

@@ -24,7 +24,6 @@ function revalidateBranchPaths() {
   revalidatePath("/dashboard/menu");
   revalidatePath("/dashboard/qr");
   revalidatePath("/dashboard/reservations");
-  revalidatePath("/dashboard/branding");
 }
 
 async function uniqueBranchSlug(
