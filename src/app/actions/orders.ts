@@ -18,7 +18,6 @@ export type PlaceOrderInput = {
   branchSlug: string;
   tableId?: string;
   lines: PlaceOrderLine[];
-  couponCode?: string;
   customerName?: string;
   customerPhone?: string;
 };
@@ -26,10 +25,10 @@ export type PlaceOrderInput = {
 export type PlaceOrderResult = { orderId: string; orderNumber: number } | { error: string };
 
 /**
- * Places a customer order. The client cart only drives the UI: prices,
- * coupon and totals are all resolved inside the `place_order` database
- * function, in one transaction, so a tampered request cannot change what
- * the restaurant gets paid and a failure leaves nothing half-written.
+ * Places a customer order. The client cart only drives the UI: prices and
+ * totals are resolved inside the `place_order` database function, in one
+ * transaction, so a tampered request cannot change what the restaurant gets
+ * paid and a failure leaves nothing half-written.
  */
 export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResult> {
   if (!input.lines || input.lines.length === 0) {
@@ -66,7 +65,6 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
         special_instructions: line.specialInstructions,
       })),
       p_table_id: input.tableId,
-      p_coupon_code: input.couponCode,
       p_customer_name: input.customerName,
       p_customer_phone: input.customerPhone,
     })

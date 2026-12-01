@@ -122,125 +122,6 @@ export type Database = {
           },
         ];
       };
-      combo_items: {
-        Row: {
-          combo_id: string;
-          id: string;
-          item_id: string;
-          quantity: number;
-        };
-        Insert: {
-          combo_id: string;
-          id?: string;
-          item_id: string;
-          quantity?: number;
-        };
-        Update: {
-          combo_id?: string;
-          id?: string;
-          item_id?: string;
-          quantity?: number;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "combo_items_combo_id_fkey";
-            columns: ["combo_id"];
-            isOneToOne: false;
-            referencedRelation: "combos";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "combo_items_item_id_fkey";
-            columns: ["item_id"];
-            isOneToOne: false;
-            referencedRelation: "menu_items";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      combos: {
-        Row: {
-          created_at: string;
-          id: string;
-          is_active: boolean;
-          name: string;
-          price: number;
-          restaurant_id: string;
-        };
-        Insert: {
-          created_at?: string;
-          id?: string;
-          is_active?: boolean;
-          name: string;
-          price: number;
-          restaurant_id: string;
-        };
-        Update: {
-          created_at?: string;
-          id?: string;
-          is_active?: boolean;
-          name?: string;
-          price?: number;
-          restaurant_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "combos_restaurant_id_fkey";
-            columns: ["restaurant_id"];
-            isOneToOne: false;
-            referencedRelation: "restaurants";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      coupons: {
-        Row: {
-          code: string;
-          created_at: string;
-          id: string;
-          is_active: boolean;
-          offer_id: string | null;
-          restaurant_id: string;
-          times_used: number;
-          usage_limit: number | null;
-        };
-        Insert: {
-          code: string;
-          created_at?: string;
-          id?: string;
-          is_active?: boolean;
-          offer_id?: string | null;
-          restaurant_id: string;
-          times_used?: number;
-          usage_limit?: number | null;
-        };
-        Update: {
-          code?: string;
-          created_at?: string;
-          id?: string;
-          is_active?: boolean;
-          offer_id?: string | null;
-          restaurant_id?: string;
-          times_used?: number;
-          usage_limit?: number | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "coupons_offer_id_fkey";
-            columns: ["offer_id"];
-            isOneToOne: false;
-            referencedRelation: "offers";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "coupons_restaurant_id_fkey";
-            columns: ["restaurant_id"];
-            isOneToOne: false;
-            referencedRelation: "restaurants";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       customers: {
         Row: {
           created_at: string;
@@ -792,77 +673,6 @@ export type Database = {
           },
         ];
       };
-      offers: {
-        Row: {
-          category_ids: string[] | null;
-          created_at: string;
-          days_of_week: number[] | null;
-          ends_at: string | null;
-          ends_on: string | null;
-          flat_value: number | null;
-          id: string;
-          is_active: boolean;
-          item_ids: string[] | null;
-          max_discount_value: number | null;
-          min_order_value: number | null;
-          name: string;
-          percentage_value: number | null;
-          restaurant_id: string;
-          starts_at: string | null;
-          starts_on: string | null;
-          type: Database["public"]["Enums"]["offer_type"];
-          updated_at: string;
-        };
-        Insert: {
-          category_ids?: string[] | null;
-          created_at?: string;
-          days_of_week?: number[] | null;
-          ends_at?: string | null;
-          ends_on?: string | null;
-          flat_value?: number | null;
-          id?: string;
-          is_active?: boolean;
-          item_ids?: string[] | null;
-          max_discount_value?: number | null;
-          min_order_value?: number | null;
-          name: string;
-          percentage_value?: number | null;
-          restaurant_id: string;
-          starts_at?: string | null;
-          starts_on?: string | null;
-          type: Database["public"]["Enums"]["offer_type"];
-          updated_at?: string;
-        };
-        Update: {
-          category_ids?: string[] | null;
-          created_at?: string;
-          days_of_week?: number[] | null;
-          ends_at?: string | null;
-          ends_on?: string | null;
-          flat_value?: number | null;
-          id?: string;
-          is_active?: boolean;
-          item_ids?: string[] | null;
-          max_discount_value?: number | null;
-          min_order_value?: number | null;
-          name?: string;
-          percentage_value?: number | null;
-          restaurant_id?: string;
-          starts_at?: string | null;
-          starts_on?: string | null;
-          type?: Database["public"]["Enums"]["offer_type"];
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "offers_restaurant_id_fkey";
-            columns: ["restaurant_id"];
-            isOneToOne: false;
-            referencedRelation: "restaurants";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       order_items: {
         Row: {
           addon_selection: NonNullable<Json>;
@@ -980,7 +790,6 @@ export type Database = {
         Row: {
           branch_id: string;
           cancel_reason: string | null;
-          coupon_id: string | null;
           created_at: string;
           customer_id: string | null;
           discount_amount: number;
@@ -1000,7 +809,6 @@ export type Database = {
         Insert: {
           branch_id: string;
           cancel_reason?: string | null;
-          coupon_id?: string | null;
           created_at?: string;
           customer_id?: string | null;
           discount_amount?: number;
@@ -1020,7 +828,6 @@ export type Database = {
         Update: {
           branch_id?: string;
           cancel_reason?: string | null;
-          coupon_id?: string | null;
           created_at?: string;
           customer_id?: string | null;
           discount_amount?: number;
@@ -1050,20 +857,6 @@ export type Database = {
             columns: ["branch_id", "restaurant_id"];
             isOneToOne: false;
             referencedRelation: "branches";
-            referencedColumns: ["id", "restaurant_id"];
-          },
-          {
-            foreignKeyName: "orders_coupon_id_fkey";
-            columns: ["coupon_id"];
-            isOneToOne: false;
-            referencedRelation: "coupons";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "orders_coupon_restaurant_fk";
-            columns: ["coupon_id", "restaurant_id"];
-            isOneToOne: false;
-            referencedRelation: "coupons";
             referencedColumns: ["id", "restaurant_id"];
           },
           {
@@ -2069,7 +1862,6 @@ export type Database = {
         | "bill_request"
         | "payment_received"
         | "order_ready";
-      offer_type: "percentage" | "flat" | "bogo" | "combo" | "happy_hour";
       order_status:
         | "awaiting_waiter"
         | "pending"
@@ -2218,7 +2010,6 @@ export const Constants = {
         "payment_received",
         "order_ready",
       ],
-      offer_type: ["percentage", "flat", "bogo", "combo", "happy_hour"],
       order_status: [
         "awaiting_waiter",
         "pending",

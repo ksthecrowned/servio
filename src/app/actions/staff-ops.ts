@@ -523,8 +523,7 @@ export async function markBillPaid(billId: string): Promise<{ error: string | nu
     p_bill_id: billId,
     p_restaurant_id: session.restaurantId,
     p_staff_id: session.staffId,
-    // Cash only for now; mark_bill_paid also accepts mobile_money and card
-    // for when a payment provider is connected.
+    // Cash only — no online guest payment in the product.
     p_method: "cash",
     p_branch_id: session.branchId ?? undefined,
   });

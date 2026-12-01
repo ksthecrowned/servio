@@ -14,14 +14,7 @@ type OrderRow = {
   discount_amount: number | string;
   created_at: string;
   customer_id: string | null;
-  coupon_id: string | null;
   order_items: { item_name: string; quantity: number }[] | null;
-};
-
-type CouponRow = {
-  code: string;
-  times_used: number;
-  offers: { name: string } | null;
 };
 
 type PeriodKey = "today" | "7d" | "30d";
@@ -87,13 +80,12 @@ export default async function AnalyticsPage({
   const [
     { data: orders, error: ordersError },
     { count: customerCount },
-    { data: coupons },
     { data: feedbackRows },
   ] = await Promise.all([
     supabase
       .from("orders")
       .select(
-        "status, total_amount, discount_amount, created_at, customer_id, coupon_id, order_items(item_name, quantity)",
+        "status, total_amount, discount_amount, created_at, customer_id, order_items(item_name, quantity)",
       )
       .eq("restaurant_id", restaurant.restaurantId)
       .order("created_at", { ascending: false })
@@ -102,11 +94,6 @@ export default async function AnalyticsPage({
       .from("customers")
       .select("id", { count: "exact", head: true })
       .eq("restaurant_id", restaurant.restaurantId),
-    supabase
-      .from("coupons")
-      .select("code, times_used, offers(name)")
-      .eq("restaurant_id", restaurant.restaurantId)
-      .order("times_used", { ascending: false }),
     supabase
       .from("feedback")
       .select(
@@ -154,11 +141,6 @@ export default async function AnalyticsPage({
     else firstTime += 1;
   }
 
-  const couponOrders = billablePeriod.filter((order) => order.coupon_id);
-  const discountGiven = couponOrders.reduce((sum, order) => sum + money(order.discount_amount), 0);
-  const couponRevenue = couponOrders.reduce((sum, order) => sum + money(order.total_amount), 0);
-  const couponRows = (coupons ?? []) as unknown as CouponRow[];
-
   function avg(values: (number | null | undefined)[]) {
     const nums = values.filter((v): v is number => typeof v === "number");
     if (nums.length === 0) return null;
@@ -205,7 +187,6 @@ export default async function AnalyticsPage({
             ["commandes_annulees", String(statusCount("cancelled"))],
             ["clients_premiere", String(firstTime)],
             ["clients_fideles", String(returning)],
-            ["reductions_accordees", String(discountGiven)],
             ...ranked.slice(0, 10).map(([name, qty]) => [`plat:${name}`, String(qty)]),
           ]}
         />
@@ -305,27 +286,6 @@ export default async function AnalyticsPage({
           </CardContent>
         </Card>
 
-        <Card className="sm:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-base">Offres</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <Stat label="Réductions accordées" value={formatCurrency(discountGiven)} />
-            <Stat label="CA avec code promo" value={formatCurrency(couponRevenue)} />
-            {couponRows.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Aucun code promo pour l’instant.</p>
-            ) : (
-              couponRows.map((coupon) => (
-                <Stat
-                  key={coupon.code}
-                  label={coupon.offers?.name ? `${coupon.code} · ${coupon.offers.name}` : coupon.code}
-                  value={`${coupon.times_used} utilisation${coupon.times_used > 1 ? "s" : ""}`}
-                />
-              ))
-            )}
-          </CardContent>
-        </Card>
-
         <Card className="sm:col-span-2 lg:col-span-3">
           <CardHeader>
             <CardTitle className="text-base">Avis clients</CardTitle>
@@ -333,7 +293,7 @@ export default async function AnalyticsPage({
           <CardContent className="flex flex-col gap-4">
             {feedback.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                Aucun avis sur cette période. Les feedbacks post-paiement apparaîtront ici.
+                Aucun avis sur cette période. Les feedbacks après service apparaîtront ici.
               </p>
             ) : (
               <>

@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 
 import { BrandMark } from "@/components/brand-mark";
 import { SidebarNav, type NavBadges } from "@/components/dashboard/sidebar-nav";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 
 export function MobileNav({
@@ -70,8 +69,7 @@ export function MobileNav({
             <div className="min-h-0 flex-1 overflow-y-auto">
               <SidebarNav badges={badges} />
             </div>
-            <div className="mt-3 flex items-center justify-between border-t pt-3">
-              <ThemeToggle />
+            <div className="mt-3 border-t pt-3">
               <form action={signOut}>
                 <Button type="submit" variant="ghost" size="sm">
                   Se déconnecter

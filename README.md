@@ -175,7 +175,6 @@ Two separate authentication paths, matching the PRD:
 /dashboard/orders
 /dashboard/tables
 /dashboard/menu
-/dashboard/offers
 /dashboard/branding                        template, brand colour, font
 /dashboard/staff
 /dashboard/analytics
@@ -244,14 +243,6 @@ Premium templates are gated, in the form and in the server action: locked on
 Starter or once the trial has ended, open during the trial (PRD §48 gives
 trials Business-level features).
 
-**Offers & promo codes** (`/dashboard/offers`): an offer is a percentage or
-flat XAF discount, with optional minimum order, cap and date range. Guests
-redeem it with a promo code created under the offer (optionally limited in
-uses); `place_order` checks dates, limits and minimums and counts the use in
-the same transaction as the order. Offer types without pricing rules yet
-(BOGO, combo, happy hour) cannot be created, and their codes are refused at
-checkout rather than silently giving no discount.
-
 **Subscription & trial** (`src/lib/subscription.ts`): every restaurant
 starts on a 14-day Business trial; the dashboard shows the days left. When it
 ends, Business features (premium templates) are locked. Billing itself is not
@@ -300,9 +291,8 @@ count in the tab title for anything new, once alerts are switched on by a tap
 background tab; alerts with the phone locked are left to the planned native
 app.
 
-**Payment**: cash only for now — the cashier records the payment with
-"Encaisser en espèces". `mark_bill_paid` already accepts Mobile Money and card,
-to be offered again once a local provider/aggregator is connected.
+**Payment**: cash only — the cashier records payment with
+"Encaisser en espèces". No online guest payment in the product.
 
 **Near-real-time, not websocket Realtime**: customers and PIN-authenticated
 staff never hold a Supabase Auth session, so a browser-side Supabase Realtime
@@ -321,19 +311,16 @@ Deliberately not built yet (see PRD §53–56 for the phased roadmap):
 - Push notifications with the screen closed or the phone locked (planned native app)
 - Self-serve billing: choosing and paying for a plan after the trial (an
   admin changes the subscription for now)
-- Offer rules beyond percentage/flat: BOGO, combos, happy hours, weekday or
-  time-of-day windows, item/category restrictions (columns exist, unused)
-- Deleting menu items, and deleting a restaurant that already has orders
+- Deleting a restaurant that already has orders
   (order lines keep a restricting reference to the menu item)
-- Online payment gateway (automated Mobile Money collection is not yet connected; there's no
-  automatic reconciliation — the cashier confirms receipt manually)
 - local invoicing, printer integration
-- Inventory, loyalty, CRM, WhatsApp — explicitly out of MVP scope per PRD §54
+- Inventory, loyalty, CRM, WhatsApp, offers/coupons, online guest payment —
+  out of product scope
 
 ## Deployment notes
 
-- **QR codes embed `NEXT_PUBLIC_SITE_URL`.** Menu, prices, offers and template
-  can all change freely without reprinting — the QR only carries a URL — but
+- **QR codes embed `NEXT_PUBLIC_SITE_URL`.** Menu, prices and template can
+  all change freely without reprinting — the QR only carries a URL — but
   changing the *domain* invalidates every printed code. Settle the final
   domain before printing table stickers. (A `qr_codes` table with a
   `target_url` column is already in the schema if an indirection layer is

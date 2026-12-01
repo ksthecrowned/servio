@@ -193,7 +193,6 @@ export function CartScreen({
 }) {
   const router = useRouter();
   const { lines, updateQuantity, removeLine, clear, subtotal } = useCart();
-  const [couponCode, setCouponCode] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -213,7 +212,6 @@ export function CartScreen({
           quantity: line.quantity,
           specialInstructions: line.specialInstructions,
         })),
-        couponCode: couponCode.trim() || undefined,
         customerName: customerName.trim() || undefined,
         customerPhone: customerPhone.trim() || undefined,
       });
@@ -285,21 +283,10 @@ export function CartScreen({
         <strong>{formatCurrency(subtotal)}</strong>
       </div>
       <p className="cart-note">
-        Les taxes, les frais de service et la réduction éventuelle sont calculés à l’envoi de la commande.
+        Les taxes et frais de service sont calculés à l’envoi de la commande.
       </p>
 
       <div className="cart-fields">
-        <label className="text-field">
-          Code promo (facultatif)
-          <input
-            value={couponCode}
-            onChange={(event) => setCouponCode(event.target.value)}
-            placeholder="Ex. MIDI20"
-            autoCapitalize="characters"
-            autoCorrect="off"
-            spellCheck={false}
-          />
-        </label>
         <label className="text-field">
           Votre nom (facultatif)
           <input value={customerName} onChange={(event) => setCustomerName(event.target.value)} autoComplete="name" />

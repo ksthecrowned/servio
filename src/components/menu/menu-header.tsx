@@ -83,7 +83,6 @@ export function MenuHeader({
             </span>
           </button>
           <div className="flex shrink-0 items-center">
-            <ThemeToggle />
             <button type="button" className={GUEST_ICON_BTN} onClick={onSearchOpen} aria-label="Rechercher un plat">
               <Search size={20} strokeWidth={1.75} />
             </button>

@@ -8,10 +8,8 @@ describe("buildSetupChecklist", () => {
       tableCount: 0,
       menuItemCount: 0,
       hasBranding: false,
-      offerCount: 0,
     });
     expect(setupChecklistComplete(steps)).toBe(false);
-    expect(steps.find((s) => s.id === "offers")?.optional).toBe(true);
     expect(steps.find((s) => s.id === "go_live")?.done).toBe(false);
   });
 
@@ -20,10 +18,8 @@ describe("buildSetupChecklist", () => {
       tableCount: 2,
       menuItemCount: 1,
       hasBranding: true,
-      offerCount: 0,
     });
     expect(steps.find((s) => s.id === "qr")?.done).toBe(true);
-    expect(steps.find((s) => s.id === "offers")?.done).toBe(false);
     expect(setupChecklistComplete(steps)).toBe(true);
   });
 });

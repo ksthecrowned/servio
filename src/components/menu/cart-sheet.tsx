@@ -30,7 +30,6 @@ export function CartSheet({
   onOrdered: (orderId: string) => void;
 }) {
   const { lines, updateQuantity, removeLine, clear, subtotal, itemCount } = useCart();
-  const [couponCode, setCouponCode] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +49,6 @@ export function CartSheet({
           quantity: line.quantity,
           specialInstructions: line.specialInstructions,
         })),
-        couponCode: couponCode.trim() || undefined,
         customerName: customerName.trim() || undefined,
         customerPhone: customerPhone.trim() || undefined,
       });
@@ -140,18 +138,6 @@ export function CartSheet({
               </button>
 
               <div className="space-y-3">
-                <label className="block text-sm font-semibold">
-                  Code promo (optionnel)
-                  <input
-                    className={cn(GUEST_INPUT, "mt-1.5 font-normal")}
-                    value={couponCode}
-                    onChange={(event) => setCouponCode(event.target.value)}
-                    placeholder="Ex. MIDI20"
-                    autoCapitalize="characters"
-                    autoCorrect="off"
-                    spellCheck={false}
-                  />
-                </label>
                 <label className="block text-sm font-semibold">
                   Votre nom (optionnel)
                   <input

@@ -8,7 +8,6 @@ import {
   ClipboardList,
   Table2,
   UtensilsCrossed,
-  Tag,
   Users,
   BarChart3,
   QrCode,
@@ -32,7 +31,6 @@ const NAV_GROUPS = [
     label: "Catalogue",
     items: [
       { href: "/dashboard/menu", label: "Menu", icon: UtensilsCrossed, badgeKey: null },
-      { href: "/dashboard/offers", label: "Offres", icon: Tag, badgeKey: null },
       { href: "/dashboard/qr", label: "QR codes", icon: QrCode, badgeKey: null },
     ],
   },

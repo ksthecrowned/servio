@@ -1,7 +1,6 @@
 import { BrandMark } from "@/components/brand-mark";
 import { MobileNav } from "@/components/dashboard/mobile-nav";
 import { SidebarNav } from "@/components/dashboard/sidebar-nav";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { requireCurrentRestaurant } from "@/lib/restaurant";
 import { signOutOwner } from "@/app/actions/auth";
@@ -44,9 +43,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <SidebarNav badges={badges} />
         </div>
         <div className="border-t border-border pt-4">
-          <div className="mb-2 flex items-center justify-between px-1">
+          <div className="mb-2 px-1">
             <p className="truncate px-2 text-sm font-medium">{restaurant.restaurantName}</p>
-            <ThemeToggle />
           </div>
           <p className="px-3 text-xs text-muted-foreground">{ROLE_LABEL[restaurant.role]}</p>
           <form action={signOutOwner} className="mt-2 px-3">

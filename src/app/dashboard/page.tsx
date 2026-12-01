@@ -34,7 +34,6 @@ export default async function DashboardOverviewPage() {
     { count: tableCount },
     { count: menuItemCount },
     { data: brandingProfile },
-    { count: offerCount },
   ] = await Promise.all([
       supabase
         .from("orders")
@@ -84,17 +83,12 @@ export default async function DashboardOverviewPage() {
         .select("logo_url, cover_image_url")
         .eq("id", restaurant.restaurantId)
         .maybeSingle(),
-      supabase
-        .from("offers")
-        .select("id", { count: "exact", head: true })
-        .eq("restaurant_id", restaurant.restaurantId),
     ]);
 
   const setupSteps = buildSetupChecklist({
     tableCount: tableCount ?? 0,
     menuItemCount: menuItemCount ?? 0,
     hasBranding: Boolean(brandingProfile?.logo_url || brandingProfile?.cover_image_url),
-    offerCount: offerCount ?? 0,
   });
 
   const todayRevenue = (todayOrders ?? [])

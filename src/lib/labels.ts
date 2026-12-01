@@ -34,14 +34,6 @@ export const ROLE_LABEL: Record<Enums<"restaurant_role">, string> = {
   cashier: "Caisse",
 };
 
-export const OFFER_TYPE_LABEL: Record<Enums<"offer_type">, string> = {
-  percentage: "Pourcentage",
-  flat: "Montant fixe",
-  bogo: "1 acheté = 1 offert",
-  combo: "Combo",
-  happy_hour: "Happy hour",
-};
-
 export const RESTAURANT_STATUS_LABEL: Record<Enums<"restaurant_status">, string> = {
   active: "Actif",
   suspended: "Suspendu",
