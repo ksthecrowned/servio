@@ -55,16 +55,17 @@ export async function getMenuData(restaurantSlug: string, branchSlug: string) {
       .select(basicSelect)
       .eq("restaurant_id", restaurant.id)
       .order("sort_order");
-    categories = fallback.data;
+    categories = fallback.data as typeof categories;
   }
 
   const normalized = (categories ?? []).map((category) => ({
     ...category,
     menu_items: category.menu_items.map((item) => {
-      const { menu_item_allergens, ...rest } = item as typeof item & {
+      const raw = item as typeof item & {
         menu_item_allergens?: { allergens: { id: number; name: string; icon: string | null } | null }[];
         ingredients?: string | null;
       };
+      const { menu_item_allergens, ...rest } = raw;
       return {
         ...rest,
         ingredients: rest.ingredients ?? null,

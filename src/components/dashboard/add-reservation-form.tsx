@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useMemo, useState } from "react";
 
 import { createReservation, type ReservationFormState } from "@/app/actions/reservations";
 import { Button } from "@/components/ui/button";
@@ -12,13 +12,28 @@ const INITIAL: ReservationFormState = { status: "idle" };
 
 export function AddReservationForm({
   branches,
+  tables,
 }: {
   branches: { id: string; name: string }[];
+  tables: { id: string; label: string; branch_id: string }[];
 }) {
   const [state, action, pending] = useActionState(createReservation, INITIAL);
+  const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
+
+  const tablesForBranch = useMemo(
+    () => tables.filter((table) => table.branch_id === branchId),
+    [tables, branchId],
+  );
 
   if (state.status === "success") {
-    return <p className="text-sm text-green-600">Réservation créée avec succès.</p>;
+    return (
+      <div className="flex flex-col gap-3">
+        <p className="text-sm text-green-600">Réservation créée avec succès.</p>
+        <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => window.location.reload()}>
+          Créer une autre
+        </Button>
+      </div>
+    );
   }
 
   const now = new Date();
@@ -34,7 +49,7 @@ export function AddReservationForm({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="customer_phone">Téléphone</Label>
-          <Input id="customer_phone" name="customer_phone" type="tel" placeholder="+225 07 …" />
+          <Input id="customer_phone" name="customer_phone" type="tel" placeholder="+242 06 …" />
         </div>
       </div>
 
@@ -62,12 +77,14 @@ export function AddReservationForm({
         </div>
       </div>
 
-      {branches.length > 1 && (
+      {branches.length > 1 ? (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="branch_id">Succursale</Label>
           <select
             id="branch_id"
             name="branch_id"
+            value={branchId}
+            onChange={(event) => setBranchId(event.target.value)}
             className="h-9 rounded-md border border-input bg-background px-3 text-sm"
           >
             {branches.map((b) => (
@@ -77,13 +94,33 @@ export function AddReservationForm({
             ))}
           </select>
         </div>
-      )}
-      {branches.length === 1 && (
-        <input type="hidden" name="branch_id" value={branches[0].id} />
+      ) : (
+        <input type="hidden" name="branch_id" value={branches[0]?.id ?? ""} />
       )}
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="notes">Notes <span className="text-muted-foreground">(optionnel)</span></Label>
+        <Label htmlFor="table_id">
+          Table <span className="text-muted-foreground">(optionnel)</span>
+        </Label>
+        <select
+          id="table_id"
+          name="table_id"
+          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+          defaultValue=""
+        >
+          <option value="">Sans table précise</option>
+          {tablesForBranch.map((table) => (
+            <option key={table.id} value={table.id}>
+              {table.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="notes">
+          Notes <span className="text-muted-foreground">(optionnel)</span>
+        </Label>
         <Textarea
           id="notes"
           name="notes"

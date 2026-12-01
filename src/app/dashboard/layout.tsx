@@ -1,4 +1,5 @@
 import { BrandMark } from "@/components/brand-mark";
+import { MobileNav } from "@/components/dashboard/mobile-nav";
 import { SidebarNav } from "@/components/dashboard/sidebar-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const restaurant = await requireCurrentRestaurant();
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
+    <div className="flex min-h-screen flex-col bg-background text-foreground md:flex-row">
+      <MobileNav
+        restaurantName={restaurant.restaurantName}
+        roleLabel={ROLE_LABEL[restaurant.role]}
+        signOut={signOutOwner}
+      />
       <aside className="hidden w-64 shrink-0 border-r border-border bg-background p-4 md:flex md:flex-col md:justify-between">
         <div>
           <BrandMark href="/dashboard" className="mb-6 px-3" />
@@ -29,7 +35,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </form>
         </div>
       </aside>
-      <main className="flex-1 p-6">{children}</main>
+      <main className="flex-1 p-4 sm:p-6">{children}</main>
     </div>
   );
 }

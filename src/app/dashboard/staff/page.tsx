@@ -1,6 +1,7 @@
 import QRCode from "qrcode";
 
 import { AddStaffForm } from "@/components/dashboard/add-staff-form";
+import { NoBranchCallout } from "@/components/dashboard/no-branch-callout";
 import { StaffActiveToggle } from "@/components/dashboard/staff-active-toggle";
 import { StaffLoginCard } from "@/components/dashboard/staff-login-card";
 import { Badge } from "@/components/ui/badge";
@@ -62,7 +63,7 @@ export default async function StaffPage() {
           {branches && branches.length > 0 ? (
             <AddStaffForm branches={branches} />
           ) : (
-            <p className="text-sm text-muted-foreground">Créez d’abord une succursale.</p>
+            <NoBranchCallout description="Créez une succursale avant d’ajouter du personnel." />
           )}
         </CardContent>
       </Card>

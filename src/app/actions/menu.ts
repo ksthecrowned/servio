@@ -193,13 +193,114 @@ export async function updateMenuItem(
   return { error: null, savedAt: Date.now() };
 }
 
-export async function toggleMenuItemAvailability(itemId: string, isAvailable: boolean) {
+export async function toggleMenuItemAvailability(
+  itemId: string,
+  isAvailable: boolean,
+): Promise<{ error: string | null }> {
   const restaurant = await requireCurrentRestaurant();
   const supabase = await createClient();
-  await supabase
+  const { error } = await supabase
     .from("menu_items")
     .update({ is_available: isAvailable })
     .eq("id", itemId)
     .eq("restaurant_id", restaurant.restaurantId);
+
+  if (error) {
+    return { error: userFacingError(error, "Impossible de mettre à jour la disponibilité.") };
+  }
+
   revalidatePath("/dashboard/menu");
+  return { error: null };
+}
+
+async function assertOwnedItem(itemId: string) {
+  const restaurant = await requireCurrentRestaurant();
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("menu_items")
+    .select("id")
+    .eq("id", itemId)
+    .eq("restaurant_id", restaurant.restaurantId)
+    .maybeSingle();
+  return data ? { restaurant, supabase } : null;
+}
+
+export async function addMenuVariant(
+  itemId: string,
+  formData: FormData,
+): Promise<{ error: string | null }> {
+  const owned = await assertOwnedItem(itemId);
+  if (!owned) return { error: "Plat introuvable." };
+
+  const name = String(formData.get("name") ?? "").trim();
+  const price = Number(formData.get("price"));
+  const isDefault = formData.get("isDefault") === "on";
+  if (!name || Number.isNaN(price) || price < 0) {
+    return { error: "Nom et prix valides requis." };
+  }
+
+  if (isDefault) {
+    await owned.supabase.from("menu_variants").update({ is_default: false }).eq("item_id", itemId);
+  }
+
+  const { error } = await owned.supabase.from("menu_variants").insert({
+    item_id: itemId,
+    name,
+    price,
+    is_default: isDefault,
+  });
+  if (error) return { error: userFacingError(error, "Impossible d’ajouter la taille.") };
+  revalidatePath("/dashboard/menu");
+  return { error: null };
+}
+
+export async function deleteMenuVariant(variantId: string, itemId: string): Promise<{ error: string | null }> {
+  const owned = await assertOwnedItem(itemId);
+  if (!owned) return { error: "Plat introuvable." };
+
+  const { error } = await owned.supabase
+    .from("menu_variants")
+    .delete()
+    .eq("id", variantId)
+    .eq("item_id", itemId);
+  if (error) return { error: userFacingError(error, "Impossible de supprimer la taille.") };
+  revalidatePath("/dashboard/menu");
+  return { error: null };
+}
+
+export async function addMenuAddon(
+  itemId: string,
+  formData: FormData,
+): Promise<{ error: string | null }> {
+  const owned = await assertOwnedItem(itemId);
+  if (!owned) return { error: "Plat introuvable." };
+
+  const name = String(formData.get("name") ?? "").trim();
+  const price = Number(formData.get("price"));
+  if (!name || Number.isNaN(price) || price < 0) {
+    return { error: "Nom et prix valides requis." };
+  }
+
+  const { error } = await owned.supabase.from("menu_addons").insert({
+    item_id: itemId,
+    name,
+    price,
+  });
+  if (error) return { error: userFacingError(error, "Impossible d’ajouter le supplément.") };
+  revalidatePath("/dashboard/menu");
+  return { error: null };
+}
+
+export async function deleteMenuAddon(addonId: string, itemId: string): Promise<{ error: string | null }> {
+  const owned = await assertOwnedItem(itemId);
+  if (!owned) return { error: "Plat introuvable." };
+
+  const { error } = await owned.supabase
+    .from("menu_addons")
+    .delete()
+    .eq("id", addonId)
+    .eq("item_id", itemId);
+  if (error) return { error: userFacingError(error, "Impossible de supprimer le supplément.") };
+  revalidatePath("/dashboard/menu");
+  return { error: null };
 }

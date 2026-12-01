@@ -27,26 +27,38 @@ export default async function AnalyticsPage() {
   const restaurant = await requireCurrentRestaurant();
   const supabase = await createClient();
 
-  const [{ data: orders, error: ordersError }, { count: customerCount }, { data: coupons }] =
-    await Promise.all([
-      supabase
-        .from("orders")
-        .select(
-          "status, total_amount, discount_amount, created_at, customer_id, coupon_id, order_items(item_name, quantity)",
-        )
-        .eq("restaurant_id", restaurant.restaurantId)
-        .order("created_at", { ascending: false })
-        .limit(1000),
-      supabase
-        .from("customers")
-        .select("id", { count: "exact", head: true })
-        .eq("restaurant_id", restaurant.restaurantId),
-      supabase
-        .from("coupons")
-        .select("code, times_used, offers(name)")
-        .eq("restaurant_id", restaurant.restaurantId)
-        .order("times_used", { ascending: false }),
-    ]);
+  const [
+    { data: orders, error: ordersError },
+    { count: customerCount },
+    { data: coupons },
+    { data: feedbackRows },
+  ] = await Promise.all([
+    supabase
+      .from("orders")
+      .select(
+        "status, total_amount, discount_amount, created_at, customer_id, coupon_id, order_items(item_name, quantity)",
+      )
+      .eq("restaurant_id", restaurant.restaurantId)
+      .order("created_at", { ascending: false })
+      .limit(1000),
+    supabase
+      .from("customers")
+      .select("id", { count: "exact", head: true })
+      .eq("restaurant_id", restaurant.restaurantId),
+    supabase
+      .from("coupons")
+      .select("code, times_used, offers(name)")
+      .eq("restaurant_id", restaurant.restaurantId)
+      .order("times_used", { ascending: false }),
+    supabase
+      .from("feedback")
+      .select(
+        "food_rating, service_rating, experience_rating, ambiance, value_for_money, would_recommend, improvement_text, created_at",
+      )
+      .eq("restaurant_id", restaurant.restaurantId)
+      .order("created_at", { ascending: false })
+      .limit(200),
+  ]);
 
   const rows = (orders ?? []) as OrderRow[];
   const billable = rows.filter((order) => order.status !== "cancelled");
@@ -90,6 +102,29 @@ export default async function AnalyticsPage() {
   const discountGiven = couponOrders.reduce((sum, order) => sum + money(order.discount_amount), 0);
   const couponRevenue = couponOrders.reduce((sum, order) => sum + money(order.total_amount), 0);
   const couponRows = (coupons ?? []) as unknown as CouponRow[];
+
+  function avg(values: (number | null | undefined)[]) {
+    const nums = values.filter((v): v is number => typeof v === "number");
+    if (nums.length === 0) return null;
+    return nums.reduce((sum, n) => sum + n, 0) / nums.length;
+  }
+
+  const feedback = feedbackRows ?? [];
+  const foodAvg = avg(feedback.map((f) => f.food_rating));
+  const serviceAvg = avg(feedback.map((f) => f.service_rating));
+  const experienceAvg = avg(feedback.map((f) => f.experience_rating));
+  const ambianceAvg = avg(feedback.map((f) => f.ambiance));
+  const valueAvg = avg(feedback.map((f) => f.value_for_money));
+  const recommendYes = feedback.filter((f) => f.would_recommend === true).length;
+  const recommendNo = feedback.filter((f) => f.would_recommend === false).length;
+  const verbatims = feedback
+    .filter((f) => f.improvement_text?.trim())
+    .slice(0, 8)
+    .map((f) => f.improvement_text!.trim());
+
+  function score(value: number | null) {
+    return value == null ? "—" : value.toFixed(1).replace(".", ",");
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -171,6 +206,53 @@ export default async function AnalyticsPage() {
                   value={`${coupon.times_used} utilisation${coupon.times_used > 1 ? "s" : ""}`}
                 />
               ))
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="sm:col-span-2 lg:col-span-3">
+          <CardHeader>
+            <CardTitle className="text-base">Avis clients</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            {feedback.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Aucun avis pour l’instant. Les feedbacks post-paiement apparaîtront ici.
+              </p>
+            ) : (
+              <>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <Stat label="Avis reçus" value={String(feedback.length)} />
+                  <Stat label="Nourriture (moy.)" value={score(foodAvg)} />
+                  <Stat label="Service (moy.)" value={score(serviceAvg)} />
+                  <Stat label="Expérience (moy.)" value={score(experienceAvg)} />
+                  <Stat label="Cadre (moy.)" value={score(ambianceAvg)} />
+                  <Stat label="Qualité-prix (moy.)" value={score(valueAvg)} />
+                  <Stat
+                    label="Recommanderaient"
+                    value={
+                      recommendYes + recommendNo === 0
+                        ? "—"
+                        : `${recommendYes}/${recommendYes + recommendNo}`
+                    }
+                  />
+                </div>
+                {verbatims.length > 0 ? (
+                  <div className="flex flex-col gap-2">
+                    <p className="text-sm font-medium">À améliorer</p>
+                    <ul className="space-y-2">
+                      {verbatims.map((text) => (
+                        <li
+                          key={text}
+                          className="rounded-md border border-border bg-muted/30 px-3 py-2 text-sm text-muted-foreground"
+                        >
+                          « {text} »
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </>
             )}
           </CardContent>
         </Card>

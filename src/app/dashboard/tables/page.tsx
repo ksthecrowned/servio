@@ -1,11 +1,13 @@
 import { AutoRefresh } from "@/components/auto-refresh";
+import { AddTableForm } from "@/components/dashboard/add-table-form";
+import { NoBranchCallout } from "@/components/dashboard/no-branch-callout";
+import { TableWaiterSelect } from "@/components/dashboard/table-waiter-select";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AddTableForm } from "@/components/dashboard/add-table-form";
-import { TableWaiterSelect } from "@/components/dashboard/table-waiter-select";
 import { TABLE_STATUS_LABEL } from "@/lib/labels";
 import { requireCurrentRestaurant } from "@/lib/restaurant";
 import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
 
 const STATUS_VARIANT: Record<string, "default" | "brand" | "secondary" | "destructive" | "outline"> = {
   available: "secondary",
@@ -27,7 +29,12 @@ export default async function TablesPage() {
     .eq("restaurant_id", restaurant.restaurantId)
     .order("name");
 
-  const [{ data: tables }, { data: waiters }] = await Promise.all([
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const tomorrow = new Date(todayStart);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+
+  const [{ data: tables }, { data: waiters }, { data: reservations }] = await Promise.all([
     supabase
       .from("restaurant_tables")
       .select("id, label, status, assigned_staff_id, branch_id, branches!inner(id, name, restaurant_id)")
@@ -40,7 +47,21 @@ export default async function TablesPage() {
       .eq("role", "waiter")
       .eq("is_active", true)
       .order("name"),
+    supabase
+      .from("reservations")
+      .select("id, table_id, customer_name, reserved_at, party_size")
+      .eq("restaurant_id", restaurant.restaurantId)
+      .not("table_id", "is", null)
+      .in("status", ["pending", "confirmed"])
+      .gte("reserved_at", todayStart.toISOString())
+      .lt("reserved_at", tomorrow.toISOString()),
   ]);
+
+  const reservationByTable = new Map(
+    (reservations ?? [])
+      .filter((r): r is typeof r & { table_id: string } => Boolean(r.table_id))
+      .map((r) => [r.table_id, r]),
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -62,14 +83,17 @@ export default async function TablesPage() {
           {branches && branches.length > 0 ? (
             <AddTableForm branches={branches} />
           ) : (
-            <p className="text-sm text-muted-foreground">Créez d’abord une succursale.</p>
+            <NoBranchCallout description="Créez une succursale avant d’ajouter des tables." />
           )}
         </CardContent>
       </Card>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {(tables ?? []).map((table) => (
-          <Card key={table.id}>
+          <Card
+            key={table.id}
+            className={cn(!table.assigned_staff_id && "border-amber-500/40")}
+          >
             <CardContent className="flex flex-col gap-3 pt-6">
               <div className="flex items-center justify-between gap-2">
                 <div>
@@ -80,6 +104,16 @@ export default async function TablesPage() {
                   {TABLE_STATUS_LABEL[table.status]}
                 </Badge>
               </div>
+              {reservationByTable.get(table.id) ? (
+                <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-900 dark:text-amber-200">
+                  Réservée — {reservationByTable.get(table.id)!.customer_name},{" "}
+                  {reservationByTable.get(table.id)!.party_size} pers.,{" "}
+                  {new Date(reservationByTable.get(table.id)!.reserved_at).toLocaleTimeString("fr-FR", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </p>
+              ) : null}
               <TableWaiterSelect
                 tableId={table.id}
                 tableLabel={table.label}

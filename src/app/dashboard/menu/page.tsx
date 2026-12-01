@@ -4,6 +4,9 @@ import { AddCategoryForm } from "@/components/dashboard/add-category-form";
 import { AddDailySpecialForm } from "@/components/dashboard/add-daily-special-form";
 import { AddItemForm } from "@/components/dashboard/add-item-form";
 import { EditMenuItemDialog } from "@/components/dashboard/edit-menu-item-dialog";
+import { ItemModifiersDialog } from "@/components/dashboard/item-modifiers-dialog";
+import { MenuAvailabilityToggle } from "@/components/dashboard/menu-availability-toggle";
+import { NoBranchCallout } from "@/components/dashboard/no-branch-callout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,7 +27,9 @@ export default async function MenuPage() {
          menu_items!menu_items_category_id_fkey(
            id, category_id, name, description, ingredients, base_price,
            is_veg, is_bestseller, is_available, image_url,
-           menu_item_allergens(allergen_id)
+           menu_item_allergens(allergen_id),
+           menu_variants(id, name, price, is_default, sort_order),
+           menu_addons(id, name, price, sort_order)
          )`,
       )
       .eq("restaurant_id", restaurant.restaurantId)
@@ -52,6 +57,8 @@ export default async function MenuPage() {
     menu_items: category.menu_items.map((item) => ({
       ...item,
       allergen_ids: item.menu_item_allergens.map((row) => row.allergen_id),
+      menu_variants: [...item.menu_variants].sort((a, b) => a.sort_order - b.sort_order),
+      menu_addons: [...item.menu_addons].sort((a, b) => a.sort_order - b.sort_order),
     })),
   }));
 
@@ -118,7 +125,7 @@ export default async function MenuPage() {
               <AddDailySpecialForm branches={branchOptions} restaurantId={restaurant.restaurantId} />
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">Créez d'abord une branche.</p>
+            <NoBranchCallout description="Créez une succursale pour publier des plats du jour par site." />
           )}
         </CardContent>
       </Card>
@@ -168,7 +175,7 @@ export default async function MenuPage() {
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={item.image_url}
-                        alt=""
+                        alt={item.name}
                         className="size-16 shrink-0 rounded-lg border object-cover"
                       />
                     ) : (
@@ -189,6 +196,12 @@ export default async function MenuPage() {
                         {item.allergen_ids.length > 0 ? (
                           <Badge variant="outline">{item.allergen_ids.length} allergène{item.allergen_ids.length > 1 ? "s" : ""}</Badge>
                         ) : null}
+                        {item.menu_variants.length > 0 ? (
+                          <Badge variant="outline">{item.menu_variants.length} taille{item.menu_variants.length > 1 ? "s" : ""}</Badge>
+                        ) : null}
+                        {item.menu_addons.length > 0 ? (
+                          <Badge variant="outline">{item.menu_addons.length} extra{item.menu_addons.length > 1 ? "s" : ""}</Badge>
+                        ) : null}
                       </div>
 
                       <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
@@ -207,7 +220,18 @@ export default async function MenuPage() {
                     </div>
                   </div>
 
-                  <div className="shrink-0 self-end sm:self-center">
+                  <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 self-end sm:self-center">
+                    <MenuAvailabilityToggle
+                      itemId={item.id}
+                      itemName={item.name}
+                      isAvailable={item.is_available}
+                    />
+                    <ItemModifiersDialog
+                      itemId={item.id}
+                      itemName={item.name}
+                      variants={item.menu_variants}
+                      addons={item.menu_addons}
+                    />
                     <EditMenuItemDialog
                       item={item}
                       categories={categoryOptions}

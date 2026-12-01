@@ -316,7 +316,7 @@ function MenuScreen({
 
       <div
         id="menu-start"
-        className="sticky top-[70px] z-20 flex gap-2 overflow-x-auto border-b border-foreground/[0.05] bg-background/75 px-4 py-3.5 backdrop-blur-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="sticky top-17.5 z-20 flex gap-2 overflow-x-auto border-b border-foreground/5 bg-background/75 px-4 py-3.5 backdrop-blur-xl scrollbar-none [&::-webkit-scrollbar]:hidden"
         ref={pills}
         role="tablist"
         aria-label="Catégories"
@@ -347,7 +347,7 @@ function MenuScreen({
       </div>
 
       {needle ? (
-        <section className="scroll-mt-[130px] px-4 pt-7 pb-2">
+        <section className="scroll-mt-32.5 px-4 pt-7 pb-2">
           <SectionHeading title={`Recherche « ${query.trim()} »`} meta={plural(results.length, "résultat")} />
           {results.length ? (
             <div className="grid grid-cols-1 gap-4 min-[520px]:grid-cols-2 min-[520px]:gap-5">
@@ -368,7 +368,7 @@ function MenuScreen({
       ) : (
         <>
           {dailySpecials.length > 0 ? (
-            <section className="scroll-mt-[130px] px-4 pt-7 pb-2">
+            <section className="scroll-mt-32.5 px-4 pt-7 pb-2">
               <SectionHeading
                 title={
                   <>
@@ -395,15 +395,15 @@ function MenuScreen({
           ) : null}
 
           {featured.length > 0 ? (
-            <section className="scroll-mt-[130px] px-4 pt-7 pb-2">
+            <section className="scroll-mt-32.5 px-4 pt-7 pb-2">
               <SectionHeading
                 title={
                   <>
-                    <Sparkles size={15} className="text-[var(--copper)]" aria-hidden /> Sélection du moment
+                    <Sparkles size={15} className="text-copper" aria-hidden /> Sélection du moment
                   </>
                 }
               />
-              <div className="mx-[-16px] grid auto-cols-[78%] grid-flow-col gap-3.5 overflow-x-auto px-4 pt-1 pb-3 [scrollbar-width:none] snap-x snap-mandatory scroll-px-4 md:auto-cols-[48%] [&::-webkit-scrollbar]:hidden">
+              <div className="-mx-4 grid auto-cols-[78%] grid-flow-col gap-3.5 overflow-x-auto px-4 pt-1 pb-3 scrollbar-none snap-x snap-mandatory scroll-px-4 md:auto-cols-[48%] [&::-webkit-scrollbar]:hidden">
                 {featured.map((item) => (
                   <FeaturedCard key={item.id} dish={item} onOpen={() => openDish(item)} />
                 ))}
@@ -412,7 +412,7 @@ function MenuScreen({
           ) : null}
 
           {sections.map((section) => (
-            <section key={section.id} id={`cat-${section.id}`} className="scroll-mt-[130px] px-4 pt-8 pb-2">
+            <section key={section.id} id={`cat-${section.id}`} className="scroll-mt-32.5 px-4 pt-8 pb-2">
               <SectionHeading title={section.name} meta={plural(section.dishes.length, "plat")} />
               <div className="grid grid-cols-1 gap-4 min-[520px]:grid-cols-2 min-[520px]:gap-5">
                 {section.dishes.map((item, index) => (
@@ -445,7 +445,7 @@ function MenuScreen({
 function SectionHeading({ title, meta }: { title: ReactNode; meta?: string }) {
   return (
     <div className="mb-4 flex items-end justify-between gap-3">
-      <h2 className="m-0 flex items-center gap-2 font-[family-name:var(--font-display)] text-[1.35rem] font-semibold tracking-[-0.02em] leading-none">
+      <h2 className="m-0 flex items-center gap-2 font-display text-[1.35rem] font-semibold tracking-[-0.02em] leading-none">
         {title}
       </h2>
       {meta ? (
@@ -460,7 +460,7 @@ function SectionHeading({ title, meta }: { title: ReactNode; meta?: string }) {
 function Empty({ title, copy }: { title: string; copy: string }) {
   return (
     <div className="mx-1 my-6 rounded-[1.35rem] border border-dashed border-foreground/10 bg-card/60 px-6 py-12 text-center text-muted-foreground">
-      <h3 className="m-0 font-[family-name:var(--font-display)] text-[1.65rem] font-semibold tracking-[-0.02em] text-foreground">
+      <h3 className="m-0 font-display text-[1.65rem] font-semibold tracking-[-0.02em] text-foreground">
         {title}
       </h3>
       <p className="mx-auto mt-2 max-w-[28ch] text-sm leading-relaxed">{copy}</p>

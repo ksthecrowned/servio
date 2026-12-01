@@ -25,6 +25,8 @@ export async function createReservation(
   const reservedAt = String(formData.get("reserved_at") ?? "").trim();
   const notes = String(formData.get("notes") ?? "").trim().slice(0, 500) || null;
   const branchId = String(formData.get("branch_id") ?? "").trim();
+  const tableIdRaw = String(formData.get("table_id") ?? "").trim();
+  const tableId = tableIdRaw || null;
 
   if (!customerName) return { status: "error", message: "Le nom du client est requis." };
   if (partySize < 1) return { status: "error", message: "Le nombre de couverts doit être ≥ 1." };
@@ -39,9 +41,20 @@ export async function createReservation(
     .maybeSingle();
   if (!branch) return { status: "error", message: "Succursale introuvable." };
 
+  if (tableId) {
+    const { data: table } = await admin
+      .from("restaurant_tables")
+      .select("id")
+      .eq("id", tableId)
+      .eq("branch_id", branchId)
+      .maybeSingle();
+    if (!table) return { status: "error", message: "Table introuvable pour cette succursale." };
+  }
+
   const { error } = await admin.from("reservations").insert({
     restaurant_id: restaurant.restaurantId,
     branch_id: branchId,
+    table_id: tableId,
     customer_name: customerName,
     customer_phone: customerPhone,
     party_size: partySize,

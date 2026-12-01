@@ -1,6 +1,7 @@
 import { CalendarDays } from "lucide-react";
 
 import { AddReservationForm } from "@/components/dashboard/add-reservation-form";
+import { NoBranchCallout } from "@/components/dashboard/no-branch-callout";
 import { ReservationStatusButton } from "@/components/dashboard/reservation-status-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -44,6 +45,7 @@ type ReservationRow = {
   notes: string | null;
   status: string;
   branches: { name: string };
+  tableLabel: string | null;
 };
 
 function groupByDate(reservations: ReservationRow[]) {
@@ -64,10 +66,12 @@ export default async function ReservationsPage() {
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
 
-  const [{ data: rawReservations }, { data: branches }] = await Promise.all([
+  const [{ data: rawReservations }, { data: branches }, { data: tables }] = await Promise.all([
     supabase
       .from("reservations")
-      .select("id, customer_name, customer_phone, party_size, reserved_at, notes, status, branches!inner(name)")
+      .select(
+        "id, customer_name, customer_phone, party_size, reserved_at, notes, status, branches!inner(name), restaurant_tables(label)",
+      )
       .eq("restaurant_id", restaurant.restaurantId)
       .gte("reserved_at", todayStart.toISOString())
       .order("reserved_at"),
@@ -76,6 +80,11 @@ export default async function ReservationsPage() {
       .select("id, name")
       .eq("restaurant_id", restaurant.restaurantId)
       .order("name"),
+    supabase
+      .from("restaurant_tables")
+      .select("id, label, branch_id, branches!inner(restaurant_id)")
+      .eq("branches.restaurant_id", restaurant.restaurantId)
+      .order("label"),
   ]);
 
   const reservations = (rawReservations ?? []).map((r) => ({
@@ -87,6 +96,7 @@ export default async function ReservationsPage() {
     notes: r.notes,
     status: r.status,
     branches: r.branches as { name: string },
+    tableLabel: (r.restaurant_tables as { label: string } | null)?.label ?? null,
   }));
 
   const groups = groupByDate(reservations);
@@ -106,9 +116,16 @@ export default async function ReservationsPage() {
         </CardHeader>
         <CardContent>
           {branches && branches.length > 0 ? (
-            <AddReservationForm branches={branches} />
+            <AddReservationForm
+              branches={branches}
+              tables={(tables ?? []).map((table) => ({
+                id: table.id,
+                label: table.label,
+                branch_id: table.branch_id,
+              }))}
+            />
           ) : (
-            <p className="text-sm text-muted-foreground">Créez d'abord une succursale.</p>
+            <NoBranchCallout description="Créez une succursale avant d’enregistrer des réservations." />
           )}
         </CardContent>
       </Card>
@@ -131,6 +148,9 @@ export default async function ReservationsPage() {
                         <p className="font-medium">{r.customer_name}</p>
                         <p className="text-xs text-muted-foreground">
                           {r.branches.name} · {r.party_size} couvert{r.party_size > 1 ? "s" : ""}
+                          {r.tableLabel
+                            ? ` · ${/^table\b/i.test(r.tableLabel) ? r.tableLabel : `Table ${r.tableLabel}`}`
+                            : ""}
                         </p>
                       </div>
                       <div className="flex flex-col items-end gap-1">

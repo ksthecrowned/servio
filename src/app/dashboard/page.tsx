@@ -1,4 +1,7 @@
+import Link from "next/link";
+
 import { AutoRefresh } from "@/components/auto-refresh";
+import { NoBranchCallout } from "@/components/dashboard/no-branch-callout";
 import { SendBriefingForm } from "@/components/dashboard/send-briefing-form";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -157,8 +160,8 @@ export default async function DashboardOverviewPage() {
 
               {briefings.length > 0 ? (
                 <div className="flex flex-col gap-2">
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    Envoyés aujourd'hui
+                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    Dernières 24 heures
                   </p>
                   {briefings.map((b) => (
                     <div key={b.id} className="rounded-lg border bg-muted/30 px-4 py-3">
@@ -172,18 +175,28 @@ export default async function DashboardOverviewPage() {
               ) : null}
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">Créez d'abord une branche.</p>
+            <NoBranchCallout description="Créez une succursale pour envoyer un briefing à l’équipe." />
           )}
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
           <CardTitle>Commandes en direct</CardTitle>
+          <Link
+            href="/dashboard/orders"
+            className="text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            Voir tout →
+          </Link>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           {(recentOrders ?? []).map((order) => (
-            <div key={order.id} className="flex items-center justify-between border-b py-2 last:border-0">
+            <Link
+              key={order.id}
+              href="/dashboard/orders"
+              className="flex items-center justify-between border-b py-2 last:border-0 hover:bg-muted/40"
+            >
               <div>
                 <p className="font-medium">Commande n° {order.order_number}</p>
                 <p className="text-xs text-muted-foreground">
@@ -194,12 +207,15 @@ export default async function DashboardOverviewPage() {
                 <span className="font-medium">{formatCurrency(order.total_amount)}</span>
                 <Badge>{ORDER_STATUS_LABEL[order.status]}</Badge>
               </div>
-            </div>
+            </Link>
           ))}
           {(!recentOrders || recentOrders.length === 0) && (
             <p className="text-sm text-muted-foreground">
-              Aucune commande pour l’instant. Elles apparaîtront ici dès que vos clients scanneront
-              les QR codes des tables.
+              Aucune commande pour l’instant.{" "}
+              <Link href="/dashboard/qr" className="underline underline-offset-4">
+                Imprimez les QR codes
+              </Link>{" "}
+              des tables pour commencer.
             </p>
           )}
         </CardContent>
