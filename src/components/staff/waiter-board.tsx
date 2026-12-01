@@ -4,6 +4,7 @@ import { CalendarDays, UtensilsCrossed } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import {
+  claimScannedTable,
   claimWaiterRequest,
   markTableCleared,
   markTableGreeted,
@@ -73,12 +74,11 @@ export function WaiterBoard({
     <div className="flex flex-col gap-8">
       <section className="flex flex-col gap-3">
         <h2 className="font-medium">Salle</h2>
-        {!hasMyTables ? (
-          <p className="text-sm text-muted-foreground">
-            Aucune table ne vous est attribuée : vous recevez les demandes des tables sans serveur
-            attitré.
-          </p>
-        ) : null}
+        <p className="text-sm text-muted-foreground">
+          {hasMyTables
+            ? "Les tables scannées sans serveur sont proposées à toute l’équipe — prenez celles que vous servez."
+            : "Aucune table attitrée : dès qu’un client scanne, prenez la table avec « C’est ma table »."}
+        </p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {floor.tables.map((table) => (
             <FloorTableCard
@@ -231,7 +231,17 @@ function FloorTableCard({ table, onOrder }: { table: FloorTable; onOrder: () => 
             {isPending ? "Enregistrement…" : "Table débarrassée"}
           </Button>
         ) : null}
-        {scan && table.sessionId ? (
+        {scan && !table.assigneeName ? (
+          <Button
+            size="sm"
+            className="mt-2"
+            disabled={isPending}
+            onClick={() => run(() => claimScannedTable(table.id))}
+          >
+            {isPending ? "Enregistrement…" : "C’est ma table"}
+          </Button>
+        ) : null}
+        {scan && table.mine && table.sessionId ? (
           <Button
             size="sm"
             variant={scan.level === "urgent" ? "destructive" : "outline"}

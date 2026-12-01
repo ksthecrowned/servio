@@ -193,26 +193,42 @@ export function planWaiterFloor(input: {
 
   for (const session of input.activeSessions ?? []) {
     if (session.order_count > 0) continue;
-    const age = now - new Date(session.scanned_at).getTime();
-    if (age < SCAN_WARN_MS) continue;
     const table = tablesById.get(session.table_id);
     if (!table) continue;
-    const mins = Math.floor(age / 60000);
+    const age = now - new Date(session.scanned_at).getTime();
+    const mins = Math.max(0, Math.floor(age / 60000));
+    const unassigned = table.assigned_staff_id === null;
+    const mine = table.assigned_staff_id === staffId;
+
     if (age >= SCAN_URGENT_MS) {
-      // > 10 min sans commande : alerte pour tout le monde
+      // > 10 min : tout le monde (escalade)
       alerts.push({
         key: `scan_urgent:${session.id}`,
         kind: "scan_alert",
         title: `Table non accueillie — ${tableLine(table.label)}`,
         body: `Scannée il y a ${mins} min, sans commande.`,
       });
-    } else if (isMyTable(session.table_id)) {
-      // 5-10 min : alerte uniquement pour le serveur de la table
+    } else if (unassigned) {
+      // Scan sans serveur : toute l’équipe est alertée pour claimer.
+      alerts.push({
+        key: `scan_new:${session.id}`,
+        kind: "scan_alert",
+        title: `Table scannée — ${tableLine(table.label)}`,
+        body: mins < 1 ? "À l’instant — prenez la table." : `Il y a ${mins} min — prenez la table.`,
+      });
+    } else if (mine && age >= SCAN_WARN_MS) {
       alerts.push({
         key: `scan_warn:${session.id}`,
         kind: "scan_alert",
         title: `Table en attente — ${tableLine(table.label)}`,
         body: `Scannée il y a ${mins} min, pas encore accueillie.`,
+      });
+    } else if (mine) {
+      alerts.push({
+        key: `scan_mine:${session.id}`,
+        kind: "scan_alert",
+        title: `Votre table scannée — ${tableLine(table.label)}`,
+        body: "Accueillez les clients.",
       });
     }
   }

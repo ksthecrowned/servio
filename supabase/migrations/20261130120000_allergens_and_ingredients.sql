@@ -45,12 +45,12 @@ create policy "menu_item_allergens_public_read" on menu_item_allergens for selec
 
 create policy "menu_item_allergens_member_manage" on menu_item_allergens for all
   using (
-    is_restaurant_member((select restaurant_id from menu_items where id = menu_item_id))
-    or is_platform_admin()
+    private.is_restaurant_member((select restaurant_id from menu_items where id = menu_item_id))
+    or private.is_platform_admin()
   )
   with check (
-    is_restaurant_member((select restaurant_id from menu_items where id = menu_item_id))
-    or is_platform_admin()
+    private.is_restaurant_member((select restaurant_id from menu_items where id = menu_item_id))
+    or private.is_platform_admin()
   );
 
 create index if not exists menu_item_allergens_allergen_id_idx

@@ -429,10 +429,12 @@ function MenuScreen({
           ))}
 
           {sections.length === 0 ? (
-            <Empty
-              title="Le menu arrive bientôt"
-              copy="Aucun plat n’est encore en ligne. Un serveur peut vous présenter la carte."
-            />
+            <div className="px-4">
+              <Empty
+                title="Le menu arrive bientôt"
+                copy="Aucun plat n’est encore en ligne. Un serveur peut vous présenter la carte."
+              />
+            </div>
           ) : null}
         </>
       )}

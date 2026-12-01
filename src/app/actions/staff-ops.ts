@@ -284,6 +284,56 @@ export async function markTableGreeted(sessionId: string): Promise<{ error: stri
 }
 
 /**
+ * Claim a scanned table: assign it to this waiter and mark the session greeted.
+ * First claim wins (concurrent updates on assigned_staff_id = null).
+ */
+export async function claimScannedTable(tableId: string): Promise<{ error: string | null }> {
+  const session = await requireStaffSession("waiter");
+  const admin = createAdminClient();
+
+  const { data: table } = await admin
+    .from("restaurant_tables")
+    .select("id, branch_id, assigned_staff_id, branches!inner(restaurant_id)")
+    .eq("id", tableId)
+    .eq("branches.restaurant_id", session.restaurantId)
+    .maybeSingle();
+
+  if (!table || (session.branchId && table.branch_id !== session.branchId)) {
+    return { error: "Table introuvable." };
+  }
+
+  if (table.assigned_staff_id && table.assigned_staff_id !== session.staffId) {
+    return { error: "Un autre serveur a déjà pris cette table." };
+  }
+
+  if (!table.assigned_staff_id) {
+    const { data: claimed, error } = await admin
+      .from("restaurant_tables")
+      .update({ assigned_staff_id: session.staffId })
+      .eq("id", tableId)
+      .is("assigned_staff_id", null)
+      .select("id");
+
+    if (error) return { error: userFacingError(error, "Une erreur est survenue. Réessayez.") };
+    if (!claimed || claimed.length === 0) {
+      return { error: "Un autre serveur a déjà pris cette table." };
+    }
+  }
+
+  const now = new Date().toISOString();
+  await admin
+    .from("table_sessions")
+    .update({ greeted_at: now })
+    .eq("table_id", tableId)
+    .neq("status", "closed")
+    .is("greeted_at", null);
+
+  revalidatePath("/staff/waiter");
+  revalidatePath("/dashboard/tables");
+  return { error: null };
+}
+
+/**
  * Cashier records payment. The `mark_bill_paid` database function does it
  * in one transaction: charges what the session actually ordered, records
  * the payment once (a double click gets "already paid"), completes the

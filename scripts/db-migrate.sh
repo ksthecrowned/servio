@@ -78,6 +78,8 @@ for migration in "$root"/supabase/migrations/*.sql; do
 
   if [[ "$baseline" -eq 1 ]]; then
     echo "baseline $base"
+    echo "WARNING: --baseline marks migrations as applied WITHOUT running them." >&2
+    echo "         Only use when the schema is already complete; otherwise RPCs/tables will be missing." >&2
     psql "$DATABASE_URL" "${psql_opts[@]}" \
       -c "insert into supabase_migrations.schema_migrations (version, name) values ('${version//\'/\'\'}', '${name//\'/\'\'}')"
     baselined=$((baselined + 1))

@@ -15,7 +15,7 @@ export function BottomSheet({
   children,
   title,
   className,
-  maxHeight = "85vh",
+  maxHeight = "85dvh",
 }: {
   open: boolean;
   onClose: () => void;
@@ -44,10 +44,30 @@ export function BottomSheet({
 
   useEffect(() => {
     if (!open) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    // Lock scroll in place — overflow:hidden alone leaves a bottom gap on
+    // mobile when the page was already scrolled (fixed overlay misaligns).
+    const scrollY = window.scrollY;
+    const body = document.body;
+    const previous = {
+      overflow: body.style.overflow,
+      position: body.style.position,
+      top: body.style.top,
+      width: body.style.width,
+      paddingRight: body.style.paddingRight,
+    };
+    const scrollbar = window.innerWidth - document.documentElement.clientWidth;
+    body.style.overflow = "hidden";
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.width = "100%";
+    if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`;
     return () => {
-      document.body.style.overflow = previous;
+      body.style.overflow = previous.overflow;
+      body.style.position = previous.position;
+      body.style.top = previous.top;
+      body.style.width = previous.width;
+      body.style.paddingRight = previous.paddingRight;
+      window.scrollTo(0, scrollY);
     };
   }, [open]);
 
@@ -63,7 +83,10 @@ export function BottomSheet({
   if (!visible) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center" role="presentation">
+    <div
+      className="fixed inset-x-0 top-0 z-50 flex h-dvh max-h-dvh items-end justify-center"
+      role="presentation"
+    >
       <button
         type="button"
         aria-label="Fermer"
@@ -79,7 +102,7 @@ export function BottomSheet({
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
         className={cn(
-          "relative z-10 flex w-full max-w-180 flex-col rounded-t-[1.75rem] border border-foreground/6 bg-card/95 shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.25)] backdrop-blur-xl transition-transform duration-220 ease-out",
+          "relative z-10 mb-0 flex w-full max-w-180 flex-col rounded-t-[1.75rem] border border-foreground/6 bg-card/95 shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.25)] backdrop-blur-xl transition-transform duration-220 ease-out",
           entered && dragY === 0 ? "translate-y-0" : "",
           !entered ? "translate-y-full" : "",
           className,

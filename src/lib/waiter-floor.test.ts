@@ -87,4 +87,34 @@ describe("waiter floor routing", () => {
   test("my tables are listed first", () => {
     expect(plan([]).tables.map((t) => t.id)).toEqual(["t-mine", "t-free", "t-other"]);
   });
+
+  test("unassigned scanned tables alert every waiter immediately", () => {
+    const floor = planWaiterFloor({
+      staffId: ME,
+      tables,
+      requests: [],
+      readyOrders: [],
+      waiterNames: names,
+      now: NOW,
+      activeSessions: [
+        { id: "s-free", table_id: "t-free", scanned_at: ago(0.2), order_count: 0 },
+        { id: "s-other", table_id: "t-other", scanned_at: ago(0.2), order_count: 0 },
+      ],
+    });
+    // Unassigned → everyone; table already assigned to a colleague → silent for me.
+    expect(floor.alerts.map((a) => a.key)).toEqual(["scan_new:s-free"]);
+  });
+
+  test("my assigned scanned table alerts me to greet", () => {
+    const floor = planWaiterFloor({
+      staffId: ME,
+      tables,
+      requests: [],
+      readyOrders: [],
+      waiterNames: names,
+      now: NOW,
+      activeSessions: [{ id: "s-mine", table_id: "t-mine", scanned_at: ago(0.2), order_count: 0 }],
+    });
+    expect(floor.alerts.map((a) => a.key)).toEqual(["scan_mine:s-mine"]);
+  });
 });
