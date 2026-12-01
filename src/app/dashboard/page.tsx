@@ -1,10 +1,12 @@
 import { AutoRefresh } from "@/components/auto-refresh";
+import { SendBriefingForm } from "@/components/dashboard/send-briefing-form";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireCurrentRestaurant } from "@/lib/restaurant";
 import { loadPlanAccess } from "@/lib/subscription";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency } from "@/lib/currency";
+import { requestAge } from "@/lib/request-status";
 import { ORDER_STATUS_LABEL } from "@/lib/labels";
 
 export default async function DashboardOverviewPage() {
@@ -14,11 +16,15 @@ export default async function DashboardOverviewPage() {
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
 
+  const briefings24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
   const [
     { count: pendingOrders },
     { count: activeTables },
     { data: todayOrders },
     { data: recentOrders },
+    { data: branches },
+    { data: recentBriefings },
     access,
   ] = await Promise.all([
       supabase
@@ -42,12 +48,34 @@ export default async function DashboardOverviewPage() {
         .eq("restaurant_id", restaurant.restaurantId)
         .order("created_at", { ascending: false })
         .limit(8),
+      supabase
+        .from("branches")
+        .select("id, name")
+        .eq("restaurant_id", restaurant.restaurantId)
+        .eq("is_active", true)
+        .order("name"),
+      supabase
+        .from("service_briefings")
+        .select("id, content, sent_at, profiles(full_name)")
+        .eq("restaurant_id", restaurant.restaurantId)
+        .gte("sent_at", briefings24h)
+        .order("sent_at", { ascending: false })
+        .limit(10),
       loadPlanAccess(supabase, restaurant.restaurantId),
     ]);
 
   const todayRevenue = (todayOrders ?? [])
     .filter((o) => o.status !== "cancelled")
     .reduce((sum, o) => sum + o.total_amount, 0);
+
+  const branchOptions = (branches ?? []).map(({ id, name }) => ({ id, name }));
+
+  const briefings = (recentBriefings ?? []).map((b) => ({
+    id: b.id,
+    content: b.content,
+    sent_at: b.sent_at ?? "",
+    sent_by_name: (b.profiles as { full_name: string | null } | null)?.full_name ?? null,
+  }));
 
   const stats = [
     { label: "Commandes du jour", value: todayOrders?.length ?? 0 },
@@ -114,6 +142,40 @@ export default async function DashboardOverviewPage() {
           </Card>
         ))}
       </div>
+
+      <Card>
+        <CardHeader className="border-b">
+          <CardTitle className="text-base">Briefing de service</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Envoyez un message à tout le staff actif. Visible sur les écrans cuisine, salle et caisse.
+          </p>
+        </CardHeader>
+        <CardContent className="pt-5">
+          {branchOptions.length > 0 ? (
+            <div className="flex flex-col gap-5">
+              <SendBriefingForm branches={branchOptions} />
+
+              {briefings.length > 0 ? (
+                <div className="flex flex-col gap-2">
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    Envoyés aujourd'hui
+                  </p>
+                  {briefings.map((b) => (
+                    <div key={b.id} className="rounded-lg border bg-muted/30 px-4 py-3">
+                      <p className="text-sm">{b.content}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {b.sent_by_name ?? "Manager"} · {b.sent_at ? requestAge(b.sent_at) : ""}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">Créez d'abord une branche.</p>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

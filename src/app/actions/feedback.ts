@@ -3,6 +3,55 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
 
+export type SessionFeedbackState =
+  | { status: "idle" }
+  | { status: "error"; message: string }
+  | { status: "success" };
+
+export async function submitSessionFeedback(
+  _prev: SessionFeedbackState,
+  formData: FormData,
+): Promise<SessionFeedbackState> {
+  const sessionId = String(formData.get("sessionId") ?? "").trim();
+  const restaurantId = String(formData.get("restaurantId") ?? "").trim();
+  if (!sessionId || !restaurantId) return { status: "error", message: "Session invalide." };
+
+  const foodRating = rating(formData.get("food_rating"));
+  const serviceRating = rating(formData.get("service_rating"));
+  const experienceRating = rating(formData.get("experience_rating"));
+  const ambianceRating = rating(formData.get("ambiance"));
+  const valueRating = rating(formData.get("value_for_money"));
+  const wouldRecommendRaw = formData.get("would_recommend");
+  const wouldRecommend =
+    wouldRecommendRaw === "true" ? true : wouldRecommendRaw === "false" ? false : null;
+  const improvementText = String(formData.get("improvement_text") ?? "").trim().slice(0, 1000) || null;
+
+  const admin = createAdminClient();
+
+  const { data: existing } = await admin
+    .from("feedback")
+    .select("id")
+    .eq("table_session_id", sessionId)
+    .maybeSingle();
+  if (existing) return { status: "error", message: "Un avis a déjà été enregistré pour cette session." };
+
+  const { error } = await admin.from("feedback").insert({
+    restaurant_id: restaurantId,
+    table_session_id: sessionId,
+    food_rating: foodRating,
+    service_rating: serviceRating,
+    experience_rating: experienceRating,
+    ambiance: ambianceRating,
+    value_for_money: valueRating,
+    would_recommend: wouldRecommend,
+    improvement_text: improvementText,
+  });
+
+  if (error) return { status: "error", message: "Impossible d'enregistrer votre avis." };
+
+  return { status: "success" };
+}
+
 function rating(value: FormDataEntryValue | null) {
   const n = Number(value);
   return Number.isInteger(n) && n >= 1 && n <= 5 ? n : null;

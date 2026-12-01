@@ -21,7 +21,7 @@ export async function ensureOpenTableSession(branchId: string, tableId: string) 
     await admin.from("restaurant_tables").update({ status: "occupied" }).eq("id", tableId);
   }
 
-  return { openedAt: session.opened_at as string };
+  return { sessionId: session.id, openedAt: session.opened_at as string };
 }
 
 async function findActiveSession(
@@ -45,9 +45,10 @@ async function openSession(
   branchId: string,
   tableId: string,
 ) {
+  const now = new Date().toISOString();
   const { data, error } = await admin
     .from("table_sessions")
-    .insert({ table_id: tableId, branch_id: branchId, status: "open" })
+    .insert({ table_id: tableId, branch_id: branchId, status: "open", scanned_at: now })
     .select("id, opened_at")
     .single();
 

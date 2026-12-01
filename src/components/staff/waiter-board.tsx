@@ -1,21 +1,35 @@
 "use client";
 
+import { CalendarDays, UtensilsCrossed } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import {
   claimWaiterRequest,
   markTableCleared,
+  markTableGreeted,
   resolveWaiterRequest,
   transferWaiterRequest,
 } from "@/app/actions/staff-ops";
+import { updateReservationStatusStaff } from "@/app/actions/reservations";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ReadyOrderCard } from "@/components/staff/ready-order-card";
+import { StaffOrderSheet } from "@/components/staff/staff-order-sheet";
 import { Card, CardContent } from "@/components/ui/card";
 import { isRequestLate, requestAge, requestDetail, requestTitle } from "@/lib/request-status";
 import type { FloorRequest, FloorTable, WaiterFloor } from "@/lib/waiter-floor";
 
 export type WaiterColleague = { id: string; name: string };
+
+export type WaiterReservation = {
+  id: string;
+  customer_name: string;
+  customer_phone: string | null;
+  party_size: number;
+  reserved_at: string;
+  notes: string | null;
+  status: string;
+};
 
 const TABLE_STATUS: Record<string, string> = {
   available: "Libre",
@@ -31,16 +45,29 @@ function tableLine(label: string) {
   return /^table\b/i.test(label) ? label : `Table ${label}`;
 }
 
+const RESERVATION_STATUS_LABEL: Record<string, string> = {
+  pending: "En attente",
+  confirmed: "Confirmée",
+  seated: "Installée",
+};
+
+function formatReservationTime(iso: string) {
+  return new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+}
+
 export function WaiterBoard({
   staffId,
   floor,
   colleagues,
+  reservations = [],
 }: {
   staffId: string;
   floor: WaiterFloor;
   colleagues: WaiterColleague[];
+  reservations?: WaiterReservation[];
 }) {
   const hasMyTables = floor.tables.some((table) => table.mine);
+  const [orderSheetTable, setOrderSheetTable] = useState<{ id: string; label: string } | null>(null);
 
   return (
     <div className="flex flex-col gap-8">
@@ -54,7 +81,11 @@ export function WaiterBoard({
         ) : null}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {floor.tables.map((table) => (
-            <FloorTableCard key={table.id} table={table} />
+            <FloorTableCard
+              key={table.id}
+              table={table}
+              onOrder={() => setOrderSheetTable({ id: table.id, label: table.label })}
+            />
           ))}
           {floor.tables.length === 0 ? (
             <p className="text-sm text-muted-foreground">Aucune table sur cette salle.</p>
@@ -116,14 +147,52 @@ export function WaiterBoard({
         colleagues={colleagues}
         emphasize
       />
+
+      {reservations.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="font-medium">
+            Réservations du jour ({reservations.length})
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {reservations.map((r) => (
+              <ReservationCard key={r.id} reservation={r} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {orderSheetTable && (
+        <StaffOrderSheet
+          tableId={orderSheetTable.id}
+          tableLabel={orderSheetTable.label}
+          onClose={() => setOrderSheetTable(null)}
+          onOrdered={() => setOrderSheetTable(null)}
+        />
+      )}
     </div>
   );
 }
 
-function FloorTableCard({ table }: { table: FloorTable }) {
+function scanAge(scannedAt: string): { mins: number; level: "info" | "warn" | "urgent" } {
+  const mins = Math.max(0, Math.floor((Date.now() - new Date(scannedAt).getTime()) / 60000));
+  const level = mins >= 10 ? "urgent" : mins >= 5 ? "warn" : "info";
+  return { mins, level };
+}
+
+function FloorTableCard({ table, onOrder }: { table: FloorTable; onOrder: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const toClear = table.status === "cleaning";
+  const scan = table.scannedAt ? scanAge(table.scannedAt) : null;
+  const canOrder = ["occupied", "order_pending", "preparing", "ready", "bill_requested"].includes(table.status);
+
+  function run(action: () => Promise<{ error: string | null }>) {
+    setError(null);
+    startTransition(async () => {
+      const result = await action();
+      setError(result.error);
+    });
+  }
 
   return (
     <Card className={table.mine ? "border-brand" : undefined}>
@@ -135,6 +204,19 @@ function FloorTableCard({ table }: { table: FloorTable }) {
         <p className={toClear ? "text-xs font-medium text-destructive" : "text-xs text-muted-foreground"}>
           {TABLE_STATUS[table.status] ?? table.status}
         </p>
+        {scan ? (
+          <p
+            className={
+              scan.level === "urgent"
+                ? "text-xs font-medium text-destructive"
+                : scan.level === "warn"
+                  ? "text-xs font-medium text-orange-500"
+                  : "text-xs text-muted-foreground"
+            }
+          >
+            {scan.mins < 1 ? "Scannée à l'instant" : `Scannée il y a ${scan.mins} min`}
+          </p>
+        ) : null}
         <p className={table.mine ? "text-xs font-medium text-brand" : "text-xs text-muted-foreground"}>
           {table.mine ? "Ma table" : (table.assigneeName ?? "Sans serveur attitré")}
         </p>
@@ -144,15 +226,32 @@ function FloorTableCard({ table }: { table: FloorTable }) {
             variant="outline"
             className="mt-2"
             disabled={isPending}
-            onClick={() => {
-              setError(null);
-              startTransition(async () => {
-                const result = await markTableCleared(table.id);
-                setError(result.error);
-              });
-            }}
+            onClick={() => run(() => markTableCleared(table.id))}
           >
             {isPending ? "Enregistrement…" : "Table débarrassée"}
+          </Button>
+        ) : null}
+        {scan && table.sessionId ? (
+          <Button
+            size="sm"
+            variant={scan.level === "urgent" ? "destructive" : "outline"}
+            className="mt-2"
+            disabled={isPending}
+            onClick={() => run(() => markTableGreeted(table.sessionId!))}
+          >
+            {isPending ? "Enregistrement…" : "Table accueillie"}
+          </Button>
+        ) : null}
+        {canOrder ? (
+          <Button
+            size="sm"
+            variant="outline"
+            className="mt-1 gap-1"
+            disabled={isPending}
+            onClick={onOrder}
+          >
+            <UtensilsCrossed className="size-3" />
+            Commander
           </Button>
         ) : null}
         {error ? <p className="text-xs text-destructive">{error}</p> : null}
@@ -282,6 +381,65 @@ function RequestCard({
         ) : null}
 
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+function ReservationCard({ reservation }: { reservation: WaiterReservation }) {
+  const [isPending, startTransition] = useTransition();
+  const [status, setStatus] = useState(reservation.status);
+
+  function update(next: "seated" | "no_show") {
+    startTransition(async () => {
+      const result = await updateReservationStatusStaff(reservation.id, next);
+      if (!result.error) setStatus(next);
+    });
+  }
+
+  if (status === "seated" || status === "no_show") {
+    return (
+      <Card>
+        <CardContent className="flex items-center gap-3 pt-5">
+          <CalendarDays className="size-4 shrink-0 text-muted-foreground" />
+          <div className="min-w-0">
+            <p className="truncate font-medium">{reservation.customer_name}</p>
+            <p className="text-xs text-muted-foreground">
+              {formatReservationTime(reservation.reserved_at)} · {reservation.party_size} couvert{reservation.party_size > 1 ? "s" : ""} ·{" "}
+              {status === "seated" ? "Installée" : "Absent"}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-3 pt-5">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <p className="font-medium">{reservation.customer_name}</p>
+            <p className="text-sm text-muted-foreground">
+              {formatReservationTime(reservation.reserved_at)} · {reservation.party_size} couvert{reservation.party_size > 1 ? "s" : ""}
+            </p>
+            {reservation.customer_phone && (
+              <p className="text-xs text-muted-foreground">{reservation.customer_phone}</p>
+            )}
+            {reservation.notes && (
+              <p className="mt-1 text-xs italic text-muted-foreground">{reservation.notes}</p>
+            )}
+          </div>
+          <Badge variant="outline">{RESERVATION_STATUS_LABEL[status] ?? status}</Badge>
+        </div>
+        <div className="flex gap-2">
+          <Button size="sm" disabled={isPending} onClick={() => update("seated")}>
+            Installée
+          </Button>
+          <Button size="sm" variant="outline" disabled={isPending} onClick={() => update("no_show")}>
+            Absent
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );

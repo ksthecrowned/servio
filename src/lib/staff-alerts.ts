@@ -7,7 +7,7 @@
  * alert gets a new key (e.g. a request transferred to me, or becoming late).
  */
 
-export type StaffAlertKind = "new_order" | "request" | "bill" | "order_ready";
+export type StaffAlertKind = "new_order" | "request" | "bill" | "order_ready" | "scan_alert";
 
 export type StaffAlert = {
   key: string;
@@ -22,6 +22,7 @@ export const BEEPS: Record<StaffAlertKind, number> = {
   request: 2,
   order_ready: 2,
   bill: 1,
+  scan_alert: 1,
 };
 
 /** Alerts present now that were not seen before, in display order. */

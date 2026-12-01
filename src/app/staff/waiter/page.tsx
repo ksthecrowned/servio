@@ -1,5 +1,6 @@
 import { staffLogout } from "@/app/actions/staff-auth";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { BriefingBanner } from "@/components/staff/briefing-banner";
 import { StaffAlerts } from "@/components/staff/staff-alerts";
 import { WaiterBoard } from "@/components/staff/waiter-board";
 import { Button } from "@/components/ui/button";
@@ -23,11 +24,23 @@ export default async function WaiterPage() {
     : (branches ?? []).map((branch) => branch.id);
   const scope = branchIds.length > 0 ? branchIds : NO_BRANCH;
 
-  const [{ data: tables }, { data: requests }, { data: readyOrders }, { data: waiters }] = await Promise.all([
-    admin
-      .from("restaurant_tables")
-      .select("id, label, status, assigned_staff_id")
-      .in("branch_id", scope),
+  const briefings24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const todayEnd = new Date(todayStart);
+  todayEnd.setDate(todayEnd.getDate() + 1);
+
+  const [
+    { data: tables },
+    { data: requests },
+    { data: readyOrders },
+    { data: waiters },
+    { data: rawSessions },
+    { data: rawBriefings },
+    { data: rawReservations },
+  ] = await Promise.all([
+    admin.from("restaurant_tables").select("id, label, status, assigned_staff_id, branch_id").in("branch_id", scope),
     admin
       .from("waiter_requests")
       .select("id, type, note, created_at, acknowledged_at, assigned_staff_id, table_id")
@@ -50,7 +63,46 @@ export default async function WaiterPage() {
       .eq("role", "waiter")
       .eq("is_active", true)
       .order("name"),
+    admin
+      .from("table_sessions")
+      .select("id, table_id, scanned_at, orders!orders_table_session_id_fkey(id)")
+      .in("branch_id", scope)
+      .neq("status", "closed")
+      .not("scanned_at", "is", null)
+      .is("greeted_at", null),
+    admin
+      .from("service_briefings")
+      .select("id, content, sent_at, profiles(full_name)")
+      .eq("restaurant_id", session.restaurantId)
+      .in("branch_id", scope)
+      .gte("sent_at", briefings24h)
+      .order("sent_at", { ascending: false })
+      .limit(10),
+    admin
+      .from("reservations")
+      .select("id, customer_name, customer_phone, party_size, reserved_at, notes, status")
+      .in("branch_id", scope)
+      .gte("reserved_at", todayStart.toISOString())
+      .lt("reserved_at", todayEnd.toISOString())
+      .not("status", "in", '("cancelled","no_show")')
+      .order("reserved_at"),
   ]);
+
+  const briefings = (rawBriefings ?? []).map((b) => ({
+    id: b.id,
+    content: b.content,
+    sent_at: b.sent_at ?? "",
+    sent_by_name: (b.profiles as { full_name: string | null } | null)?.full_name ?? null,
+  }));
+
+  const activeSessions = (rawSessions ?? [])
+    .filter((s) => s.scanned_at)
+    .map((s) => ({
+      id: s.id,
+      table_id: s.table_id,
+      scanned_at: s.scanned_at as string,
+      order_count: Array.isArray(s.orders) ? s.orders.length : 0,
+    }));
 
   const floor = planWaiterFloor({
     staffId: session.staffId,
@@ -63,7 +115,18 @@ export default async function WaiterPage() {
       items: order.order_items,
     })),
     waiterNames: new Map((waiters ?? []).map((waiter) => [waiter.id, waiter.name])),
+    activeSessions,
   });
+
+  const reservations = (rawReservations ?? []).map((r) => ({
+    id: r.id,
+    customer_name: r.customer_name,
+    customer_phone: r.customer_phone,
+    party_size: r.party_size,
+    reserved_at: r.reserved_at,
+    notes: r.notes,
+    status: r.status,
+  }));
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 bg-muted/20 p-4 sm:p-6">
@@ -79,11 +142,13 @@ export default async function WaiterPage() {
           </Button>
         </form>
       </div>
+      <BriefingBanner briefings={briefings} />
       <StaffAlerts staffId={session.staffId} alerts={floor.alerts} screenName="Service" />
       <WaiterBoard
         staffId={session.staffId}
         floor={floor}
         colleagues={(waiters ?? []).filter((waiter) => waiter.id !== session.staffId)}
+        reservations={reservations}
       />
     </div>
   );

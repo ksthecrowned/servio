@@ -276,36 +276,111 @@ export type Database = {
           },
         ];
       };
+      daily_specials: {
+        Row: {
+          branch_id: string;
+          created_at: string | null;
+          created_by: string | null;
+          description: string | null;
+          id: string;
+          image_url: string | null;
+          is_available: boolean;
+          name: string;
+          price: number;
+          restaurant_id: string;
+          valid_date: string;
+        };
+        Insert: {
+          branch_id: string;
+          created_at?: string | null;
+          created_by?: string | null;
+          description?: string | null;
+          id?: string;
+          image_url?: string | null;
+          is_available?: boolean;
+          name: string;
+          price: number;
+          restaurant_id: string;
+          valid_date?: string;
+        };
+        Update: {
+          branch_id?: string;
+          created_at?: string | null;
+          created_by?: string | null;
+          description?: string | null;
+          id?: string;
+          image_url?: string | null;
+          is_available?: boolean;
+          name?: string;
+          price?: number;
+          restaurant_id?: string;
+          valid_date?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "daily_specials_branch_id_fkey";
+            columns: ["branch_id"];
+            isOneToOne: false;
+            referencedRelation: "branches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "daily_specials_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       feedback: {
         Row: {
+          ambiance: number | null;
           comment: string | null;
           created_at: string;
           experience_rating: number | null;
           food_rating: number | null;
           id: string;
+          improvement_text: string | null;
           order_id: string | null;
           restaurant_id: string;
+          served_by_staff_id: string | null;
           service_rating: number | null;
+          table_session_id: string | null;
+          value_for_money: number | null;
+          would_recommend: boolean | null;
         };
         Insert: {
+          ambiance?: number | null;
           comment?: string | null;
           created_at?: string;
           experience_rating?: number | null;
           food_rating?: number | null;
           id?: string;
+          improvement_text?: string | null;
           order_id?: string | null;
           restaurant_id: string;
+          served_by_staff_id?: string | null;
           service_rating?: number | null;
+          table_session_id?: string | null;
+          value_for_money?: number | null;
+          would_recommend?: boolean | null;
         };
         Update: {
+          ambiance?: number | null;
           comment?: string | null;
           created_at?: string;
           experience_rating?: number | null;
           food_rating?: number | null;
           id?: string;
+          improvement_text?: string | null;
           order_id?: string | null;
           restaurant_id?: string;
+          served_by_staff_id?: string | null;
           service_rating?: number | null;
+          table_session_id?: string | null;
+          value_for_money?: number | null;
+          would_recommend?: boolean | null;
         };
         Relationships: [
           {
@@ -327,6 +402,20 @@ export type Database = {
             columns: ["restaurant_id"];
             isOneToOne: false;
             referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "feedback_served_by_staff_id_fkey";
+            columns: ["served_by_staff_id"];
+            isOneToOne: false;
+            referencedRelation: "staff";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "feedback_table_session_id_fkey";
+            columns: ["table_session_id"];
+            isOneToOne: true;
+            referencedRelation: "table_sessions";
             referencedColumns: ["id"];
           },
         ];
@@ -904,6 +993,7 @@ export type Database = {
           subtotal: number;
           table_session_id: string | null;
           tax_amount: number;
+          placed_by_staff_id: string | null;
           total_amount: number;
           updated_at: string;
         };
@@ -916,6 +1006,7 @@ export type Database = {
           discount_amount?: number;
           id?: string;
           order_number?: never;
+          placed_by_staff_id?: string | null;
           restaurant_id: string;
           service_charge_amount?: number;
           special_instructions?: string | null;
@@ -935,6 +1026,7 @@ export type Database = {
           discount_amount?: number;
           id?: string;
           order_number?: never;
+          placed_by_staff_id?: string | null;
           restaurant_id?: string;
           service_charge_amount?: number;
           special_instructions?: string | null;
@@ -1007,6 +1099,13 @@ export type Database = {
             columns: ["table_session_id"];
             isOneToOne: false;
             referencedRelation: "table_sessions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "orders_placed_by_staff_id_fkey";
+            columns: ["placed_by_staff_id"];
+            isOneToOne: false;
+            referencedRelation: "staff";
             referencedColumns: ["id"];
           },
         ];
@@ -1201,6 +1300,80 @@ export type Database = {
           },
         ];
       };
+      reservations: {
+        Row: {
+          branch_id: string;
+          created_at: string;
+          created_by: string | null;
+          customer_name: string;
+          customer_phone: string | null;
+          id: string;
+          notes: string | null;
+          party_size: number;
+          reserved_at: string;
+          restaurant_id: string;
+          status: string;
+          table_id: string | null;
+        };
+        Insert: {
+          branch_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_name: string;
+          customer_phone?: string | null;
+          id?: string;
+          notes?: string | null;
+          party_size: number;
+          reserved_at: string;
+          restaurant_id: string;
+          status?: string;
+          table_id?: string | null;
+        };
+        Update: {
+          branch_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_name?: string;
+          customer_phone?: string | null;
+          id?: string;
+          notes?: string | null;
+          party_size?: number;
+          reserved_at?: string;
+          restaurant_id?: string;
+          status?: string;
+          table_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reservations_branch_id_fkey";
+            columns: ["branch_id"];
+            isOneToOne: false;
+            referencedRelation: "branches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reservations_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reservations_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reservations_table_id_fkey";
+            columns: ["table_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurant_tables";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       restaurant_members: {
         Row: {
           created_at: string;
@@ -1376,6 +1549,55 @@ export type Database = {
           website?: string | null;
         };
         Relationships: [];
+      };
+      service_briefings: {
+        Row: {
+          branch_id: string;
+          content: string;
+          id: string;
+          restaurant_id: string;
+          sent_at: string | null;
+          sent_by: string | null;
+        };
+        Insert: {
+          branch_id: string;
+          content: string;
+          id?: string;
+          restaurant_id: string;
+          sent_at?: string | null;
+          sent_by?: string | null;
+        };
+        Update: {
+          branch_id?: string;
+          content?: string;
+          id?: string;
+          restaurant_id?: string;
+          sent_at?: string | null;
+          sent_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "service_briefings_branch_id_fkey";
+            columns: ["branch_id"];
+            isOneToOne: false;
+            referencedRelation: "branches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "service_briefings_restaurant_id_fkey";
+            columns: ["restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurants";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "service_briefings_sent_by_fkey";
+            columns: ["sent_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       staff: {
         Row: {
@@ -1590,24 +1812,30 @@ export type Database = {
         Row: {
           branch_id: string;
           closed_at: string | null;
+          greeted_at: string | null;
           id: string;
           opened_at: string;
+          scanned_at: string | null;
           status: Database["public"]["Enums"]["table_session_status"];
           table_id: string;
         };
         Insert: {
           branch_id: string;
           closed_at?: string | null;
+          greeted_at?: string | null;
           id?: string;
           opened_at?: string;
+          scanned_at?: string | null;
           status?: Database["public"]["Enums"]["table_session_status"];
           table_id: string;
         };
         Update: {
           branch_id?: string;
           closed_at?: string | null;
+          greeted_at?: string | null;
           id?: string;
           opened_at?: string;
+          scanned_at?: string | null;
           status?: Database["public"]["Enums"]["table_session_status"];
           table_id?: string;
         };

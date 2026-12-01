@@ -1,6 +1,7 @@
 import { averageRating } from "@/lib/guest-ui";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import type { MenuItemForCart } from "@/lib/cart-types";
 
 export async function getMenuData(restaurantSlug: string, branchSlug: string) {
   const supabase = await createClient();
@@ -58,6 +59,34 @@ export async function getMenuData(restaurantSlug: string, branchSlug: string) {
     branch,
     categories: normalized,
   };
+}
+
+export async function getDailySpecials(branchId: string): Promise<MenuItemForCart[]> {
+  const supabase = await createClient();
+  const today = new Date().toISOString().slice(0, 10);
+
+  const { data } = await supabase
+    .from("daily_specials")
+    .select("id, name, description, price, image_url")
+    .eq("branch_id", branchId)
+    .eq("valid_date", today)
+    .eq("is_available", true)
+    .order("created_at");
+
+  return (data ?? []).map((s) => ({
+    id: s.id,
+    name: s.name,
+    description: s.description,
+    ingredients: null,
+    image_url: s.image_url,
+    base_price: s.price,
+    is_veg: false,
+    is_bestseller: false,
+    is_available: true,
+    allergens: [],
+    menu_variants: [],
+    menu_addons: [],
+  }));
 }
 
 export async function resolveTable(branchId: string, tableId: string) {

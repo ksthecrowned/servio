@@ -1,8 +1,11 @@
 import { formatCurrency } from "@/lib/currency";
+import { removeDailySpecial } from "@/app/actions/daily-specials";
 import { AddCategoryForm } from "@/components/dashboard/add-category-form";
+import { AddDailySpecialForm } from "@/components/dashboard/add-daily-special-form";
 import { AddItemForm } from "@/components/dashboard/add-item-form";
 import { EditMenuItemDialog } from "@/components/dashboard/edit-menu-item-dialog";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireCurrentRestaurant } from "@/lib/restaurant";
 import { createClient } from "@/lib/supabase/server";
@@ -11,20 +14,38 @@ export default async function MenuPage() {
   const restaurant = await requireCurrentRestaurant();
   const supabase = await createClient();
 
-  const { data: categories } = await supabase
-    .from("menu_categories")
-    .select(
-      `id, name,
-       menu_items!menu_items_category_id_fkey(
-         id, category_id, name, description, ingredients, base_price,
-         is_veg, is_bestseller, is_available, image_url,
-         menu_item_allergens(allergen_id)
-       )`,
-    )
-    .eq("restaurant_id", restaurant.restaurantId)
-    .order("sort_order");
+  const today = new Date().toISOString().slice(0, 10);
+
+  const [{ data: categories }, { data: branches }, { data: specials }] = await Promise.all([
+    supabase
+      .from("menu_categories")
+      .select(
+        `id, name,
+         menu_items!menu_items_category_id_fkey(
+           id, category_id, name, description, ingredients, base_price,
+           is_veg, is_bestseller, is_available, image_url,
+           menu_item_allergens(allergen_id)
+         )`,
+      )
+      .eq("restaurant_id", restaurant.restaurantId)
+      .order("sort_order"),
+    supabase
+      .from("branches")
+      .select("id, name")
+      .eq("restaurant_id", restaurant.restaurantId)
+      .eq("is_active", true)
+      .order("name"),
+    supabase
+      .from("daily_specials")
+      .select("id, name, description, price, image_url, is_available, branch_id, branches(name)")
+      .eq("restaurant_id", restaurant.restaurantId)
+      .eq("valid_date", today)
+      .order("created_at"),
+  ]);
 
   const categoryOptions = (categories ?? []).map(({ id, name }) => ({ id, name }));
+  const branchOptions = (branches ?? []).map(({ id, name }) => ({ id, name }));
+  const showBranchName = branchOptions.length > 1;
 
   const categoriesWithAllergens = (categories ?? []).map((category) => ({
     ...category,
@@ -42,6 +63,65 @@ export default async function MenuPage() {
           Gérez vos catégories, vos plats, leurs prix, photos et disponibilité.
         </p>
       </div>
+
+      <Card>
+        <CardHeader className="border-b">
+          <CardTitle className="text-base">Plats du jour</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Affichés en tête de menu ce soir. Expirent automatiquement à minuit.
+          </p>
+        </CardHeader>
+        <CardContent className="pt-5">
+          {branchOptions.length > 0 ? (
+            <div className="flex flex-col gap-4">
+              {(specials ?? []).length > 0 ? (
+                <div className="flex flex-col gap-2">
+                  {(specials ?? []).map((special) => (
+                    <div
+                      key={special.id}
+                      className="flex items-center justify-between gap-4 rounded-lg border px-4 py-3"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        {special.image_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={special.image_url}
+                            alt=""
+                            className="size-10 shrink-0 rounded-md border object-cover"
+                          />
+                        ) : null}
+                        <div className="min-w-0">
+                          <p className="truncate font-medium">{special.name}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {formatCurrency(special.price)}
+                            {showBranchName && special.branches
+                              ? ` · ${(special.branches as { name: string }).name}`
+                              : ""}
+                          </p>
+                        </div>
+                      </div>
+                      <form
+                        action={removeDailySpecial.bind(null, special.id)}
+                        className="shrink-0"
+                      >
+                        <Button type="submit" variant="ghost" size="sm" className="text-destructive hover:text-destructive">
+                          Retirer
+                        </Button>
+                      </form>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">Aucun plat du jour ce soir.</p>
+              )}
+
+              <AddDailySpecialForm branches={branchOptions} restaurantId={restaurant.restaurantId} />
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">Créez d'abord une branche.</p>
+          )}
+        </CardContent>
+      </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>

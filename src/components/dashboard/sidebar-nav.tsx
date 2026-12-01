@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
+  CalendarDays,
   ClipboardList,
   Table2,
   UtensilsCrossed,
@@ -20,6 +21,7 @@ import { cn } from "@/lib/utils";
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Vue d’ensemble", icon: LayoutDashboard },
   { href: "/dashboard/orders", label: "Commandes", icon: ClipboardList },
+  { href: "/dashboard/reservations", label: "Réservations", icon: CalendarDays },
   { href: "/dashboard/tables", label: "Tables", icon: Table2 },
   { href: "/dashboard/menu", label: "Menu", icon: UtensilsCrossed },
   { href: "/dashboard/offers", label: "Offres", icon: Tag },

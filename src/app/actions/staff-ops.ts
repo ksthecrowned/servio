@@ -246,6 +246,44 @@ export async function transferWaiterRequest(
 }
 
 /**
+ * Waiter acknowledges a newly scanned table so the scan alert clears.
+ */
+export async function markTableGreeted(sessionId: string): Promise<{ error: string | null }> {
+  const session = await requireStaffSession("waiter");
+  const admin = createAdminClient();
+
+  const { data: tableSession } = await admin
+    .from("table_sessions")
+    .select("id, table_id")
+    .eq("id", sessionId)
+    .is("greeted_at", null)
+    .neq("status", "closed")
+    .maybeSingle();
+
+  if (!tableSession) return { error: "Session introuvable." };
+
+  const { data: table } = await admin
+    .from("restaurant_tables")
+    .select("id, branch_id, branches!inner(restaurant_id)")
+    .eq("id", tableSession.table_id)
+    .eq("branches.restaurant_id", session.restaurantId)
+    .maybeSingle();
+
+  if (!table || (session.branchId && table.branch_id !== session.branchId)) {
+    return { error: "Table introuvable." };
+  }
+
+  const { error } = await admin
+    .from("table_sessions")
+    .update({ greeted_at: new Date().toISOString() })
+    .eq("id", sessionId)
+    .is("greeted_at", null);
+
+  revalidatePath("/staff/waiter");
+  return { error: error?.message ?? null };
+}
+
+/**
  * Cashier records payment. The `mark_bill_paid` database function does it
  * in one transaction: charges what the session actually ordered, records
  * the payment once (a double click gets "already paid"), completes the

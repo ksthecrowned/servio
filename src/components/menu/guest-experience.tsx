@@ -1,9 +1,10 @@
 "use client";
 
-import { CheckCircle2, Sparkles } from "lucide-react";
+import { CheckCircle2, Sparkles, Star } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { listTableOrders, type TableOrder } from "@/app/actions/orders";
+import { checkSessionPaid, listTableOrders, type TableOrder } from "@/app/actions/orders";
 import { listTableRequests, requestWaiterAssistance, type TableRequest } from "@/app/actions/waiter-requests";
 import { CartBar } from "@/components/menu/cart-bar";
 import { CartSheet } from "@/components/menu/cart-sheet";
@@ -20,6 +21,7 @@ import { cn } from "@/lib/utils";
 
 type Dish = MenuItemForCart & { categoryName: string };
 type Category = { id: string; name: string; menu_items: MenuItemForCart[] };
+const DAILY_CATEGORY = "Plats du jour";
 type ServiceTab = "requests" | "orders";
 
 function tableLine(label?: string | null) {
@@ -34,11 +36,13 @@ function plural(count: number, word: string) {
 export function GuestExperience({
   restaurant,
   categories,
+  dailySpecials = [],
   tableLabel,
   restaurantSlug,
   branchSlug,
   branchId,
   tableId,
+  sessionId,
   rating,
 }: {
   restaurant: {
@@ -49,11 +53,13 @@ export function GuestExperience({
     cover_image_url: string | null;
   };
   categories: Category[];
+  dailySpecials?: MenuItemForCart[];
   tableLabel?: string | null;
   restaurantSlug: string;
   branchSlug: string;
   branchId: string;
   tableId: string;
+  sessionId: string | null;
   rating: number | null;
 }) {
   const [dish, setDish] = useState<Dish | null>(null);
@@ -67,10 +73,14 @@ export function GuestExperience({
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const quickAdd = useQuickAdd();
+  const router = useRouter();
 
   const dishes = useMemo(
-    () => categories.flatMap((category) => category.menu_items.map((item) => ({ ...item, categoryName: category.name }))),
-    [categories],
+    () => [
+      ...dailySpecials.map((item) => ({ ...item, categoryName: DAILY_CATEGORY })),
+      ...categories.flatMap((category) => category.menu_items.map((item) => ({ ...item, categoryName: category.name }))),
+    ],
+    [categories, dailySpecials],
   );
 
   useEffect(() => {
@@ -88,6 +98,13 @@ export function GuestExperience({
       void listTableOrders(branchId, tableId).then((rows) => {
         if (!cancel) setOrders(rows);
       });
+      if (sessionId) {
+        void checkSessionPaid(sessionId).then((paid) => {
+          if (!cancel && paid) {
+            router.push(`/menu/${restaurantSlug}/${branchSlug}/feedback/${sessionId}`);
+          }
+        });
+      }
     };
     load();
     const timer = setInterval(load, 5000);
@@ -95,7 +112,7 @@ export function GuestExperience({
       cancel = true;
       clearInterval(timer);
     };
-  }, [branchId, tableId]);
+  }, [branchId, tableId, sessionId, restaurantSlug, branchSlug, router]);
 
   const badge = bellCount(requests, orders);
 
@@ -156,6 +173,7 @@ export function GuestExperience({
         tableLabel={tableLabel}
         rating={rating}
         categories={categories}
+        dailySpecials={dailySpecials}
         dishes={dishes}
         query={query}
         openDish={openDish}
@@ -220,6 +238,7 @@ function MenuScreen({
   tableLabel,
   rating,
   categories,
+  dailySpecials,
   dishes,
   query,
   openDish,
@@ -234,6 +253,7 @@ function MenuScreen({
   tableLabel?: string | null;
   rating: number | null;
   categories: Category[];
+  dailySpecials: MenuItemForCart[];
   dishes: Dish[];
   query: string;
   openDish: (dish: Dish) => void;
@@ -347,6 +367,33 @@ function MenuScreen({
         </section>
       ) : (
         <>
+          {dailySpecials.length > 0 ? (
+            <section className="scroll-mt-[130px] px-4 pt-7 pb-2">
+              <SectionHeading
+                title={
+                  <>
+                    <Star size={15} className="text-amber-500" aria-hidden /> Plats du jour
+                  </>
+                }
+                meta={plural(dailySpecials.length, "plat")}
+              />
+              <div className="grid grid-cols-1 gap-4 min-[520px]:grid-cols-2 min-[520px]:gap-5">
+                {dailySpecials.map((item, index) => {
+                  const dish: Dish = { ...item, categoryName: DAILY_CATEGORY };
+                  return (
+                    <DishCard
+                      key={item.id}
+                      dish={dish}
+                      index={index}
+                      onOpen={() => openDish(dish)}
+                      onQuickAdd={() => quickAdd(dish)}
+                    />
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
+
           {featured.length > 0 ? (
             <section className="scroll-mt-[130px] px-4 pt-7 pb-2">
               <SectionHeading

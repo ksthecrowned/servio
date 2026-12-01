@@ -13,6 +13,14 @@ export type FloorTableInput = {
   label: string;
   status: string;
   assigned_staff_id: string | null;
+  branch_id: string;
+};
+
+export type ActiveSessionInput = {
+  id: string;
+  table_id: string;
+  scanned_at: string;
+  order_count: number;
 };
 
 export type FloorRequestInput = {
@@ -36,6 +44,8 @@ export type FloorTable = FloorTableInput & {
   mine: boolean;
   assigneeName: string | null;
   openCount: number;
+  sessionId: string | null;
+  scannedAt: string | null;
 };
 
 export type FloorRequest = FloorRequestInput & {
@@ -69,18 +79,25 @@ function tableLine(label: string) {
   return /^table\b/i.test(label) ? label : `Table ${label}`;
 }
 
+const SCAN_WARN_MS = 5 * 60 * 1000;
+const SCAN_URGENT_MS = 10 * 60 * 1000;
+
 export function planWaiterFloor(input: {
   staffId: string;
   tables: FloorTableInput[];
   requests: FloorRequestInput[];
   readyOrders: ReadyOrderInput[];
   waiterNames: Map<string, string>;
+  activeSessions?: ActiveSessionInput[];
   now?: number;
 }): WaiterFloor {
   const { staffId, waiterNames } = input;
   const now = input.now ?? Date.now();
   const tablesById = new Map(input.tables.map((table) => [table.id, table]));
   const nameOf = (id: string | null) => (id ? (waiterNames.get(id) ?? null) : null);
+  const sessionByTable = new Map(
+    (input.activeSessions ?? []).map((s) => [s.table_id, s]),
+  );
 
   const isMyTable = (tableId: string | null) => {
     const table = tableId ? tablesById.get(tableId) : undefined;
@@ -94,12 +111,17 @@ export function planWaiterFloor(input: {
   }
 
   const tables: FloorTable[] = input.tables
-    .map((table) => ({
-      ...table,
-      mine: table.assigned_staff_id === staffId,
-      assigneeName: nameOf(table.assigned_staff_id),
-      openCount: openCounts.get(table.id) ?? 0,
-    }))
+    .map((table) => {
+      const session = sessionByTable.get(table.id);
+      return {
+        ...table,
+        mine: table.assigned_staff_id === staffId,
+        assigneeName: nameOf(table.assigned_staff_id),
+        openCount: openCounts.get(table.id) ?? 0,
+        sessionId: session?.id ?? null,
+        scannedAt: session?.scanned_at ?? null,
+      };
+    })
     // Mine first, then unassigned tables (everyone's), then colleagues'.
     .sort(
       (a, b) =>
@@ -167,6 +189,32 @@ export function planWaiterFloor(input: {
       title: `Commande prête — ${order.tableLabel ? tableLine(order.tableLabel) : `n° ${order.order_number}`}`,
       body: order.items.map((item) => `${item.item_name} × ${item.quantity}`).join(", "),
     });
+  }
+
+  for (const session of input.activeSessions ?? []) {
+    if (session.order_count > 0) continue;
+    const age = now - new Date(session.scanned_at).getTime();
+    if (age < SCAN_WARN_MS) continue;
+    const table = tablesById.get(session.table_id);
+    if (!table) continue;
+    const mins = Math.floor(age / 60000);
+    if (age >= SCAN_URGENT_MS) {
+      // > 10 min sans commande : alerte pour tout le monde
+      alerts.push({
+        key: `scan_urgent:${session.id}`,
+        kind: "scan_alert",
+        title: `Table non accueillie — ${tableLine(table.label)}`,
+        body: `Scannée il y a ${mins} min, sans commande.`,
+      });
+    } else if (isMyTable(session.table_id)) {
+      // 5-10 min : alerte uniquement pour le serveur de la table
+      alerts.push({
+        key: `scan_warn:${session.id}`,
+        kind: "scan_alert",
+        title: `Table en attente — ${tableLine(table.label)}`,
+        body: `Scannée il y a ${mins} min, pas encore accueillie.`,
+      });
+    }
   }
 
   return {

@@ -1,5 +1,6 @@
 import { AutoRefresh } from "@/components/auto-refresh";
 import { BillCard } from "@/components/staff/bill-card";
+import { BriefingBanner } from "@/components/staff/briefing-banner";
 import { StaffAlerts } from "@/components/staff/staff-alerts";
 import { formatCurrency } from "@/lib/currency";
 import type { StaffAlert } from "@/lib/staff-alerts";
@@ -12,18 +13,36 @@ export default async function CashierPage() {
   const session = await requireStaffSession("cashier");
   const admin = createAdminClient();
 
-  let query = admin
+  const briefings24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+  let billQuery = admin
     .from("bills")
     .select("id, total_amount, table_sessions!bills_table_session_id_fkey(restaurant_tables!table_sessions_table_id_fkey(label))")
     .neq("status", "paid")
     .eq("restaurant_id", session.restaurantId)
     .order("created_at");
 
+  let briefingQuery = admin
+    .from("service_briefings")
+    .select("id, content, sent_at, profiles(full_name)")
+    .eq("restaurant_id", session.restaurantId)
+    .gte("sent_at", briefings24h)
+    .order("sent_at", { ascending: false })
+    .limit(10);
+
   if (session.branchId) {
-    query = query.eq("branch_id", session.branchId);
+    billQuery = billQuery.eq("branch_id", session.branchId);
+    briefingQuery = briefingQuery.eq("branch_id", session.branchId);
   }
 
-  const { data: bills } = await query;
+  const [{ data: bills }, { data: rawBriefings }] = await Promise.all([billQuery, briefingQuery]);
+
+  const briefings = (rawBriefings ?? []).map((b) => ({
+    id: b.id,
+    content: b.content,
+    sent_at: b.sent_at ?? "",
+    sent_by_name: (b.profiles as { full_name: string | null } | null)?.full_name ?? null,
+  }));
 
   const cards = (bills ?? []).map((bill) => {
     const tableLabel =
@@ -55,6 +74,7 @@ export default async function CashierPage() {
         </form>
       </div>
 
+      <BriefingBanner briefings={briefings} />
       <StaffAlerts staffId={session.staffId} alerts={alerts} screenName="Caisse" />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

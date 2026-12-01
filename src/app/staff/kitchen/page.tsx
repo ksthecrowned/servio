@@ -1,4 +1,5 @@
 import { AutoRefresh } from "@/components/auto-refresh";
+import { BriefingBanner } from "@/components/staff/briefing-banner";
 import { KitchenOrderCard } from "@/components/staff/kitchen-order-card";
 import { StaffAlerts } from "@/components/staff/staff-alerts";
 import type { StaffAlert } from "@/lib/staff-alerts";
@@ -11,7 +12,9 @@ export default async function KitchenPage() {
   const session = await requireStaffSession("kitchen");
   const admin = createAdminClient();
 
-  let query = admin
+  const briefings24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+  let orderQuery = admin
     .from("orders")
     .select(
       "id, order_number, status, order_items(id, item_name, quantity), table_sessions!orders_table_session_id_fkey(restaurant_tables!table_sessions_table_id_fkey(label))",
@@ -20,11 +23,27 @@ export default async function KitchenPage() {
     .in("status", ["pending", "accepted", "preparing"])
     .order("created_at");
 
+  let briefingQuery = admin
+    .from("service_briefings")
+    .select("id, content, sent_at, profiles(full_name)")
+    .eq("restaurant_id", session.restaurantId)
+    .gte("sent_at", briefings24h)
+    .order("sent_at", { ascending: false })
+    .limit(10);
+
   if (session.branchId) {
-    query = query.eq("branch_id", session.branchId);
+    orderQuery = orderQuery.eq("branch_id", session.branchId);
+    briefingQuery = briefingQuery.eq("branch_id", session.branchId);
   }
 
-  const { data: orders } = await query;
+  const [{ data: orders }, { data: rawBriefings }] = await Promise.all([orderQuery, briefingQuery]);
+
+  const briefings = (rawBriefings ?? []).map((b) => ({
+    id: b.id,
+    content: b.content,
+    sent_at: b.sent_at ?? "",
+    sent_by_name: (b.profiles as { full_name: string | null } | null)?.full_name ?? null,
+  }));
 
   const tableLabelOf = (order: NonNullable<typeof orders>[number]) =>
     (order.table_sessions as unknown as { restaurant_tables: { label: string } } | null)?.restaurant_tables.label ??
@@ -58,6 +77,7 @@ export default async function KitchenPage() {
         </form>
       </div>
 
+      <BriefingBanner briefings={briefings} />
       <StaffAlerts staffId={session.staffId} alerts={alerts} screenName="Cuisine" />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

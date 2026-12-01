@@ -13,9 +13,9 @@ const names = new Map([
 ]);
 
 const tables: FloorTableInput[] = [
-  { id: "t-mine", label: "1", status: "occupied", assigned_staff_id: ME },
-  { id: "t-other", label: "2", status: "occupied", assigned_staff_id: OTHER },
-  { id: "t-free", label: "3", status: "occupied", assigned_staff_id: null },
+  { id: "t-mine", label: "1", status: "occupied", assigned_staff_id: ME, branch_id: "b-1" },
+  { id: "t-other", label: "2", status: "occupied", assigned_staff_id: OTHER, branch_id: "b-1" },
+  { id: "t-free", label: "3", status: "occupied", assigned_staff_id: null, branch_id: "b-1" },
 ];
 
 const request = (id: string, table_id: string, extra: Partial<FloorRequestInput> = {}): FloorRequestInput => ({
