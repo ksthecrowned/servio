@@ -27,19 +27,13 @@ const NAV_GROUPS = [
     ],
   },
   {
-    label: "Catalogue",
+    label: "Ops",
     items: [
       { href: "/dashboard/menu", label: "Menu", icon: UtensilsCrossed, badgeKey: null },
       { href: "/dashboard/qr", label: "QR codes", icon: QrCode, badgeKey: null },
+      { href: "/dashboard/staff", label: "Personnel", icon: Users, badgeKey: null },
+      { href: "/dashboard/analytics", label: "Statistiques", icon: BarChart3, badgeKey: null },
     ],
-  },
-  {
-    label: "Équipe",
-    items: [{ href: "/dashboard/staff", label: "Personnel", icon: Users, badgeKey: null }],
-  },
-  {
-    label: "Insights",
-    items: [{ href: "/dashboard/analytics", label: "Statistiques", icon: BarChart3, badgeKey: null }],
   },
   {
     label: "Config",
@@ -56,10 +50,10 @@ export function SidebarNav({ badges }: { badges?: NavBadges }) {
   const pathname = usePathname();
 
   return (
-    <nav className="flex flex-col gap-4">
+    <nav className="flex flex-col gap-5">
       {NAV_GROUPS.map((group) => (
-        <div key={group.label} className="flex flex-col gap-1">
-          <p className="px-3 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+        <div key={group.label} className="flex flex-col gap-0.5">
+          <p className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80">
             {group.label}
           </p>
           {group.items.map(({ href, label, icon: Icon, badgeKey }) => {
@@ -71,16 +65,28 @@ export function SidebarNav({ badges }: { badges?: NavBadges }) {
                 key={href}
                 href={href}
                 className={cn(
-                  "flex items-center gap-2.5 rounded-md border-l-2 px-3 py-2 text-sm font-medium transition-colors",
+                  "group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-[background-color,color,box-shadow] duration-150",
                   isActive
-                    ? "border-brand bg-accent text-accent-foreground"
-                    : "border-transparent text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                    ? "bg-background text-foreground shadow-sm ring-1 ring-border/70"
+                    : "text-muted-foreground hover:bg-background/60 hover:text-foreground",
                 )}
               >
-                <Icon className="size-4" />
-                <span className="flex-1">{label}</span>
+                <span
+                  aria-hidden
+                  className={cn(
+                    "absolute inset-y-1.5 left-0 w-0.5 rounded-full transition-opacity",
+                    isActive ? "bg-brand opacity-100" : "opacity-0",
+                  )}
+                />
+                <Icon
+                  className={cn(
+                    "size-4 shrink-0 transition-colors",
+                    isActive ? "text-brand" : "text-muted-foreground group-hover:text-foreground",
+                  )}
+                />
+                <span className="flex-1 truncate">{label}</span>
                 {typeof count === "number" && count > 0 ? (
-                  <span className="rounded-full bg-brand/15 px-1.5 py-0.5 text-[10px] font-semibold text-brand">
+                  <span className="min-w-5 rounded-md bg-brand/15 px-1.5 py-0.5 text-center text-[10px] font-semibold tabular-nums text-brand">
                     {count > 99 ? "99+" : count}
                   </span>
                 ) : null}

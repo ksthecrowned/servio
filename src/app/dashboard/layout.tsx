@@ -1,35 +1,30 @@
-import { BrandMark } from "@/components/brand-mark";
-import { SidebarNav } from "@/components/dashboard/sidebar-nav";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { Button } from "@/components/ui/button";
+import { DashboardSidebar } from "@/components/dashboard/dashboard-sidebar";
+import { MobileNav } from "@/components/dashboard/mobile-nav";
 import { requireCurrentRestaurant } from "@/lib/restaurant";
 import { signOutOwner } from "@/app/actions/auth";
 import { ROLE_LABEL } from "@/lib/labels";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const restaurant = await requireCurrentRestaurant();
+  const roleLabel = ROLE_LABEL[restaurant.role];
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
-      <aside className="hidden w-64 shrink-0 border-r border-border bg-background p-4 md:flex md:flex-col md:justify-between">
-        <div>
-          <BrandMark href="/dashboard" className="mb-6 px-3" />
-          <SidebarNav />
-        </div>
-        <div className="border-t border-border pt-4">
-          <div className="mb-2 flex items-center justify-between px-1">
-            <p className="truncate px-2 text-sm font-medium">{restaurant.restaurantName}</p>
-            <ThemeToggle />
-          </div>
-          <p className="px-3 text-xs text-muted-foreground">{ROLE_LABEL[restaurant.role]}</p>
-          <form action={signOutOwner} className="mt-2 px-3">
-            <Button type="submit" variant="ghost" size="sm" className="w-full justify-start px-0">
-              Se déconnecter
-            </Button>
-          </form>
-        </div>
-      </aside>
-      <main className="flex-1 p-6">{children}</main>
+    <div className="min-h-screen bg-background text-foreground">
+      <MobileNav
+        restaurantName={restaurant.restaurantName}
+        roleLabel={roleLabel}
+        signOut={signOutOwner}
+      />
+
+      <DashboardSidebar
+        restaurantName={restaurant.restaurantName}
+        roleLabel={roleLabel}
+        signOut={signOutOwner}
+      />
+
+      <main className="min-h-screen md:pl-60">
+        <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 sm:py-6 lg:px-8">{children}</div>
+      </main>
     </div>
   );
 }
