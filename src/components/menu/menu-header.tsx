@@ -36,9 +36,9 @@ export function MenuHeader({
   }, [searchOpen]);
 
   return (
-    <header className="sticky top-0 z-30 flex h-[70px] items-center justify-between gap-2 border-b border-foreground/[0.06] bg-background/75 px-3 pl-4 backdrop-blur-xl supports-[backdrop-filter]:bg-background/55">
+    <header className="sticky top-0 z-30 flex h-17.5 items-center justify-between gap-2 border-b border-foreground/6 bg-background/75 px-3 pl-4 backdrop-blur-xl supports-backdrop-filter:bg-background/55">
       {searchOpen ? (
-        <div className="flex h-11 flex-1 items-center gap-2 rounded-full border border-foreground/[0.06] bg-card pl-3.5 text-muted-foreground">
+        <div className="flex h-11 flex-1 items-center gap-2 rounded-full border border-foreground/6 bg-card pl-3.5 text-muted-foreground">
           <Search size={18} aria-hidden />
           <input
             ref={input}
@@ -63,18 +63,19 @@ export function MenuHeader({
             aria-label="Revenir en haut du menu"
           >
             {restaurant.logo_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={restaurant.logo_url}
                 alt=""
-                className="size-9 shrink-0 rounded-full object-cover ring-2 ring-foreground/[0.06]"
+                className="size-9 shrink-0 rounded-full object-cover ring-2 ring-foreground/6"
               />
             ) : (
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary font-[family-name:var(--font-display)] text-[13px] font-semibold text-primary-foreground">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary font-display text-[13px] font-semibold text-primary-foreground">
                 {brandInitials(restaurant.name)}
               </span>
             )}
             <span className="min-w-0">
-              <strong className="block truncate font-[family-name:var(--font-display)] text-base font-semibold tracking-[-0.01em] leading-tight">
+              <strong className="block truncate font-display text-base font-semibold tracking-[-0.01em] leading-tight">
                 {restaurant.name}
               </strong>
               <small className="mt-0.5 block truncate text-[11px] font-medium tracking-wide text-muted-foreground">
@@ -95,7 +96,7 @@ export function MenuHeader({
             >
               <Bell size={20} strokeWidth={1.75} />
               {badge > 0 ? (
-                <b className="absolute top-1 right-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-destructive px-1 text-[10px] font-extrabold text-destructive-foreground shadow-[0_0_0_2px_var(--background)]">
+                <b className="absolute top-1 right-1 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-destructive px-1 text-[10px] font-extrabold text-destructive-foreground shadow-[0_0_0_2px_var(--background)]">
                   {badge}
                 </b>
               ) : null}

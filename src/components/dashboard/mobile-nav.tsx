@@ -56,7 +56,7 @@ export function MobileNav({
       </div>
 
       {open ? (
-        <div className="fixed inset-0 top-[3.25rem] z-40 flex">
+        <div className="fixed inset-0 top-13 z-40 flex">
           <button
             type="button"
             className="absolute inset-0 bg-black/40"
